@@ -1,7 +1,10 @@
 import { NavLink } from 'react-router-dom';
 
 import AppRoutes from './routes/AppRoutes';
+import LogoutButton from './components/LogoutButton';
 import { useAuth } from './store/useAuth';
+
+import './styles/travel.css';
 
 export default function App() {
   const {
@@ -27,30 +30,28 @@ export default function App() {
               Главная
             </NavLink>
 
-            <NavLink to="/cities">
-              Города
+            <NavLink to="/deals">
+              Акции
+            </NavLink>
+
+            <NavLink to="/tours">
+              Туры
             </NavLink>
 
             {isAuthenticated ? (
-              <>
+              <div className="nav-user">
                 {user?.role === 'admin' && (
                   <NavLink to="/admin/cities">
-                    Управление городами
+                    Администрирование
                   </NavLink>
                 )}
 
                 <NavLink to="/profile">
-                  {user.fullName || 'Личный кабинет'}
+                  {user.fullName || 'Профиль'}
                 </NavLink>
 
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={logout}
-                >
-                  Выйти
-                </button>
-              </>
+                <LogoutButton onConfirm={logout} />
+              </div>
             ) : (
               <NavLink to="/login">
                 Войти
