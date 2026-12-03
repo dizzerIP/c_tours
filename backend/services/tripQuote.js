@@ -7,6 +7,13 @@ import {
   getCarriers
 } from '../models/travel.js';
 
+import {
+  addDays,
+  getSeason,
+  isValidDate,
+  todayString
+} from './tripDates.js';
+
 const TIERS = [
   { id: 'budget', label: 'Бюджетный' },
   { id: 'standard', label: 'Комфорт' },
@@ -34,6 +41,30 @@ function pick(items, tier, getTier, getPrice) {
   );
 }
 
+function parseStartDate(value) {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+
+  if (!isValidDate(value)) {
+    throw new BadRequestError('Некорректная дата начала поездки.');
+  }
+
+  const today = todayString();
+
+  if (value < today) {
+    throw new BadRequestError('Дата начала не может быть в прошлом.');
+  }
+
+  if (value > addDays(today, 730)) {
+    throw new BadRequestError(
+      'Дату начала можно выбрать не позже чем через два года.'
+    );
+  }
+
+  return value;
+}
+
 export function buildQuote(body = {}) {
   const countryId = String(body.countryId || '');
   const travelers = Number(body.travelers);
@@ -43,6 +74,7 @@ export function buildQuote(body = {}) {
   }
 
   const tier = tierIndex(body.tier) >= 0 ? body.tier : 'standard';
+  const startDate = parseStartDate(body.startDate);
 
   const cities = getActiveCities().filter(
     (city) => city.countryId === countryId
@@ -59,6 +91,7 @@ export function buildQuote(body = {}) {
   }
 
   const seen = new Set();
+  let cursor = startDate;
 
   const stays = items.map((item) => {
     const city = cities.find((entry) => entry.cityId === item?.cityId);
@@ -74,8 +107,15 @@ export function buildQuote(body = {}) {
 
     seen.add(city.cityId);
 
-    return { city, nights };
+    const arrive = cursor;
+    const depart = cursor ? addDays(cursor, nights) : null;
+
+    cursor = depart;
+
+    return { city, nights, arrive, depart };
   });
+
+  const endDate = cursor;
 
   const countryEvents = getEvents().filter(
     (event) => event.countryId === countryId
@@ -83,12 +123,23 @@ export function buildQuote(body = {}) {
 
   const eventIds = Array.isArray(body.eventIds) ? body.eventIds : [];
 
-  const chosenEvents = eventIds
+  const requestedEvents = eventIds
     .map((id) => countryEvents.find((event) => event.eventId === id))
-    .filter(
-      (event) =>
-        event && stays.some((stay) => stay.city.cityId === event.cityId)
-    );
+    .filter(Boolean);
+
+  const chosenEvents = requestedEvents.filter((event) => {
+    const stay = stays.find((entry) => entry.city.cityId === event.cityId);
+
+    if (!stay) {
+      return false;
+    }
+
+    if (!startDate) {
+      return true;
+    }
+
+    return event.startsAt <= stay.depart && event.endsAt >= stay.arrive;
+  });
 
   const carriers = getCarriers().filter(
     (carrier) => carrier.countryId === countryId
@@ -112,25 +163,47 @@ export function buildQuote(body = {}) {
   });
 
   const rooms = Math.ceil(travelers / 2);
+  const tripSeason = startDate ? getSeason(startDate) : null;
+  const transportFactor = tripSeason ? tripSeason.transportFactor : 1;
+
+  function hotelCost(hotel, stay) {
+    if (!stay.arrive) {
+      return Math.round(hotel.pricePerNight * stay.nights * rooms);
+    }
+
+    let sum = 0;
+
+    for (let night = 0; night < stay.nights; night += 1) {
+      sum +=
+        hotel.pricePerNight *
+        getSeason(addDays(stay.arrive, night)).hotelFactor;
+    }
+
+    return Math.round(sum * rooms);
+  }
 
   function buildVariant(tierId, overrides) {
     const carrier =
       carriers.find((entry) => entry.carrierId === overrides.carrierId) ??
       pick(carriers, tierId, (c) => c.tier, (c) => c.price);
 
-    const stayLines = stays.map(({ city, nights }) => {
-      const list = hotelsByCity[city.cityId];
+    const stayLines = stays.map((stay) => {
+      const list = hotelsByCity[stay.city.cityId];
 
       const hotel =
-        list.find((entry) => entry.hotelId === overrides.hotels[city.cityId]) ??
+        list.find(
+          (entry) => entry.hotelId === overrides.hotels[stay.city.cityId]
+        ) ??
         pick(list, tierId, (h) => tierOfStars(h.stars), (h) => h.pricePerNight);
 
       return {
-        cityId: city.cityId,
-        cityName: city.nameRu,
-        nights,
+        cityId: stay.city.cityId,
+        cityName: stay.city.nameRu,
+        nights: stay.nights,
+        arrive: stay.arrive,
+        depart: stay.depart,
         hotel,
-        cost: hotel.pricePerNight * nights * rooms
+        cost: hotelCost(hotel, stay)
       };
     });
 
@@ -141,7 +214,7 @@ export function buildQuote(body = {}) {
       cost: event.price * travelers
     }));
 
-    const transport = carrier.price * travelers;
+    const transport = Math.round(carrier.price * travelers * transportFactor);
     const hotelsTotal = stayLines.reduce((sum, line) => sum + line.cost, 0);
     const eventsTotal = eventLines.reduce((sum, line) => sum + line.cost, 0);
     const total = transport + hotelsTotal + eventsTotal;
@@ -178,6 +251,14 @@ export function buildQuote(body = {}) {
       buildVariant(entry.id, { carrierId: '', hotels: {} })
     ),
     current: buildVariant(tier, overrides),
-    options: { carriers, hotelsByCity }
+    options: { carriers, hotelsByCity },
+    meta: {
+      countryName: cities[0].countryName,
+      startDate,
+      endDate,
+      nights: stays.reduce((sum, stay) => sum + stay.nights, 0),
+      season: tripSeason,
+      skippedEvents: requestedEvents.length - chosenEvents.length
+    }
   };
 }

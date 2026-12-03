@@ -14,6 +14,8 @@ import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
 import countriesRoutes from './routes/countries.js';
 import travelRoutes from './routes/travel.js';
+import tripsRoutes from './routes/trips.js';
+import adminTravelRoutes from './routes/adminTravel.js';
 
 
 dotenv.config({
@@ -49,6 +51,8 @@ app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/catalog/cities', citiesRoutes);
 app.use('/api/v1/catalog/countries', countriesRoutes);
 app.use('/api/v1/travel', travelRoutes);
+app.use('/api/v1/trips', tripsRoutes);
+app.use('/api/v1/admin/travel', adminTravelRoutes);
 
 
 app.use('/api/v1/auth', authRoutes);
