@@ -28,3 +28,31 @@ export function formatDuration(minutes) {
 
   return `${hours} ч. ${rest} мин.`;
 }
+
+export function formatShortDate(value) {
+  const date = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return date.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'short'
+  });
+}
+
+export function pluralDays(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+
+  if (mod10 === 1 && mod100 !== 11) {
+    return 'день';
+  }
+
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return 'дня';
+  }
+
+  return 'дней';
+}

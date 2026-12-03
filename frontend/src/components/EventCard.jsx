@@ -1,48 +1,36 @@
 import { Link } from 'react-router-dom';
 
-import { formatPrice } from '../utils/format';
-
-function parseDate(value) {
-  return new Date(`${value}T00:00:00`);
-}
+import CoverImage from './CoverImage';
+import { formatPrice, formatShortDate } from '../utils/format';
 
 export default function EventCard({ event }) {
-  const start = parseDate(event.startsAt);
-  const end = parseDate(event.endsAt);
+  const start = new Date(`${event.startsAt}T00:00:00`);
   const isRange = event.startsAt !== event.endsAt;
 
-  const month = (date) =>
-    date.toLocaleDateString('ru-RU', { month: 'short' });
-
   return (
-    <li className="event-card">
-      <div className="event-image-wrap">
-        {event.imageUrl && (
-          <img src={event.imageUrl} alt="" loading="lazy" />
-        )}
-
-        <div className="date-badge">
+    <li className="ct-card">
+      <CoverImage src={event.imageUrl}>
+        <div className="ct-chip">
           <strong>{start.getDate()}</strong>
-          <span>{month(start)}</span>
 
-          {isRange && (
-            <small>
-              до {end.getDate()} {month(end)}
-            </small>
-          )}
+          <span>
+            {start.toLocaleDateString('ru-RU', { month: 'short' })}
+          </span>
         </div>
-      </div>
+      </CoverImage>
 
-      <div className="event-body">
-        <p className="event-place">
+      <div className="ct-card-body">
+        <p className="ct-meta">
           {event.cityName}, {event.countryName}
+          {isRange &&
+            ` · ${formatShortDate(event.startsAt)} – ${formatShortDate(event.endsAt)}`}
         </p>
 
         <h3>{event.title}</h3>
 
-        <p className="event-text">{event.description}</p>
+        <p className="ct-clamp">{event.description}</p>
 
-        <div className="event-tags">
+        <div className="ct-tags">
           {event.category && <span>{event.category}</span>}
 
           <span>
@@ -50,12 +38,14 @@ export default function EventCard({ event }) {
           </span>
         </div>
 
-        <Link
-          className="event-button"
-          to={`/tours?country=${event.countryId}&event=${event.eventId}`}
-        >
-          Собрать тур с этим событием
-        </Link>
+        <div className="ct-card-foot">
+          <Link
+            className="ct-btn ct-btn-ghost"
+            to={`/tours?country=${event.countryId}&event=${event.eventId}`}
+          >
+            Собрать тур с этим событием
+          </Link>
+        </div>
       </div>
     </li>
   );

@@ -191,7 +191,7 @@ export default function AdminCountriesPage() {
       <div className="admin-heading">
         <div>
           <p className="eyebrow">
-            Администрирование c.tours
+            Настройки c.tours
           </p>
 
 

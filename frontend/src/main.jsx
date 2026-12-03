@@ -6,6 +6,8 @@ import App from './App';
 import AuthProvider from './store/AuthProvider';
 
 import './index.css';
+import "./styles/theme.css";
+import "./styles/booking.css";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -6,7 +6,7 @@ export default function LogoutButton({ onConfirm }) {
   return (
     <>
       <button
-        className="logout-button"
+        className="ct-logout"
         type="button"
         onClick={() => setIsOpen(true)}
       >
@@ -15,21 +15,22 @@ export default function LogoutButton({ onConfirm }) {
 
       {isOpen && (
         <div
-          className="modal-backdrop"
+          className="ct-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="logout-title"
         >
-          <div className="modal-card">
+          <div className="ct-modal">
             <h2 id="logout-title">Выйти из аккаунта?</h2>
 
             <p>
-              Чтобы продолжить, нужно будет снова войти по номеру телефона.
+              Чтобы продолжить, нужно будет снова войти по номеру
+              телефона.
             </p>
 
-            <div className="modal-actions">
+            <div className="ct-modal-actions">
               <button
-                className="admin-secondary-button"
+                className="ct-btn ct-btn-ghost"
                 type="button"
                 onClick={() => setIsOpen(false)}
               >
@@ -37,7 +38,7 @@ export default function LogoutButton({ onConfirm }) {
               </button>
 
               <button
-                className="logout-confirm"
+                className="ct-btn ct-btn-danger"
                 type="button"
                 onClick={() => {
                   setIsOpen(false);

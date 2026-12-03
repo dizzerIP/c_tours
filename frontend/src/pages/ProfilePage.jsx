@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import LogoutButton from '../components/LogoutButton';
+import MyTrips from '../components/MyTrips';
+
 import { useAuth } from '../store/useAuth';
 
 const roleLabels = {
@@ -74,116 +77,107 @@ export default function ProfilePage() {
   }
 
   return (
-    <section>
-      <div className="page-heading">
-        <p className="eyebrow">
-          Аккаунт c.tours
-        </p>
+    <div className="ct-page">
+      <div className="ct-page-head">
+        <p className="ct-eyebrow">Аккаунт c.tours</p>
 
         <h1>Личный кабинет</h1>
       </div>
 
-      <article className="city-details">
-        <h2>Мой профиль</h2>
+      <div className="ct-profile-grid">
+        <section className="ct-panel">
+          <h2>Мой профиль</h2>
 
-        <dl className="profile-details">
-          <div>
-            <dt>Телефон</dt>
-            <dd>{user.phoneNumber}</dd>
+          <dl className="ct-profile-details">
+            <div>
+              <dt>Телефон</dt>
+              <dd>{user.phoneNumber}</dd>
+            </div>
+
+            <div>
+              <dt>Роль</dt>
+              <dd>{roleLabels[user.role] || user.role}</dd>
+            </div>
+          </dl>
+
+          <form onSubmit={handleSubmit} className="ct-form">
+            <div className="ct-field">
+              <label htmlFor="full-name">Имя</label>
+
+              <input
+                id="full-name"
+                className="ct-input"
+                name="fullName"
+                type="text"
+                value={fullName}
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                }}
+                maxLength={100}
+                disabled={isSaving}
+                placeholder="Иван Иванов"
+              />
+            </div>
+
+            <div className="ct-field">
+              <label htmlFor="email">Электронная почта</label>
+
+              <input
+                id="email"
+                className="ct-input"
+                name="email"
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+                maxLength={254}
+                disabled={isSaving}
+                placeholder="name@example.com"
+              />
+            </div>
+
+            {error && (
+              <p className="ct-alert" role="alert">
+                {error}
+              </p>
+            )}
+
+            {message && (
+              <p className="ct-alert ct-alert-success" role="status">
+                {message}
+              </p>
+            )}
+
+            <div className="ct-form-actions">
+              <button
+                className="ct-btn"
+                type="submit"
+                disabled={isSaving}
+              >
+                {isSaving ? 'Сохраняем...' : 'Сохранить изменения'}
+              </button>
+
+              <button
+                className="ct-btn ct-btn-ghost"
+                type="button"
+                onClick={handleCancel}
+                disabled={isSaving}
+              >
+                Отменить
+              </button>
+            </div>
+          </form>
+
+          <div className="ct-profile-logout">
+            <LogoutButton onConfirm={logout} />
           </div>
+        </section>
 
-          <div>
-            <dt>Роль</dt>
-            <dd>
-              {roleLabels[user.role] || user.role}
-            </dd>
-          </div>
-        </dl>
-
-        <form
-          onSubmit={handleSubmit}
-          className="auth-form"
-        >
-          <div className="form-field">
-            <label htmlFor="full-name">
-              Имя
-            </label>
-
-            <input
-              id="full-name"
-              name="fullName"
-              type="text"
-              value={fullName}
-              onChange={(event) => {
-                setFullName(event.target.value);
-              }}
-              maxLength={100}
-              disabled={isSaving}
-              placeholder="Иван Иванов"
-            />
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="email">
-              Электронная почта
-            </label>
-
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-              }}
-              maxLength={254}
-              disabled={isSaving}
-              placeholder="name@example.com"
-            />
-          </div>
-
-          <div className="profile-actions">
-            <button
-              className="button"
-              type="submit"
-              disabled={isSaving}
-            >
-              {isSaving
-                ? 'Сохраняем...'
-                : 'Сохранить изменения'}
-            </button>
-
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={handleCancel}
-              disabled={isSaving}
-            >
-              Отменить
-            </button>
-          </div>
-        </form>
-
-        <button
-          className="button button-secondary"
-          type="button"
-          onClick={logout}
-        >
-          Выйти
-        </button>
-      </article>
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {message && (
-        <p className="form-message" role="status">
-          {message}
-        </p>
-      )}
-    </section>
+        <div>
+          <MyTrips />
+        </div>
+      </div>
+    </div>
   );
 }

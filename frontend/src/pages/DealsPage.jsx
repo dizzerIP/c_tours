@@ -1,20 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
 
 import { getPackages } from '../api/travel';
-import { formatPrice } from '../utils/format';
-
-import '../styles/travel.css';
+import DealCard from '../components/DealCard';
 
 export default function DealsPage() {
-  const [packages, setPackages] = useState([]);
+  const [deals, setDeals] = useState([]);
+  const [season, setSeason] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function load() {
       try {
-        setPackages(await getPackages());
+        setDeals(await getPackages());
       } catch (requestError) {
         setError(requestError.message);
       } finally {
@@ -25,89 +23,75 @@ export default function DealsPage() {
     void load();
   }, []);
 
-  return (
-    <section className="page-section">
-      <div>
-        <h2>Акции</h2>
+  const seasons = useMemo(
+    () => Array.from(new Set(deals.map((deal) => deal.season).filter(Boolean))),
+    [deals]
+  );
 
-        <p>Готовые туры от c.tours со скидками по сезону.</p>
+  const visibleDeals = season
+    ? deals.filter((deal) => deal.season === season)
+    : deals;
+
+  return (
+    <div className="ct-page">
+      <div className="ct-page-head">
+        <p className="ct-eyebrow">Сезонные предложения</p>
+
+        <h1>Акции</h1>
+
+        <p>
+          Готовые маршруты с описанием, транспортом и составом тура.
+          Скидка зависит от сезона. Любой тур можно открыть в
+          конструкторе и изменить под себя.
+        </p>
       </div>
 
-      {isLoading && <p>Загружаем предложения...</p>}
+      {isLoading && <p className="ct-hint">Загружаем предложения...</p>}
 
       {error && (
-        <p className="admin-alert admin-alert-error" role="alert">
+        <p className="ct-alert" role="alert">
           {error}
         </p>
       )}
 
-      {!isLoading && !error && packages.length === 0 && (
-        <p>Предложений пока нет.</p>
+      {!isLoading && !error && deals.length === 0 && (
+        <div className="ct-empty">Предложений пока нет.</div>
       )}
 
-      <ul className="deal-grid">
-        {packages.map((item) => (
-          <li key={item.packageId} className="deal-card">
-            <div className="deal-image-wrap">
-              {item.imageUrl && (
-                <img src={item.imageUrl} alt="" loading="lazy" />
-              )}
+      {seasons.length > 0 && (
+        <div className="ct-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={season === ''}
+            className={season === '' ? 'ct-tab ct-tab-active' : 'ct-tab'}
+            onClick={() => setSeason('')}
+          >
+            Все сезоны
+          </button>
 
-              {item.discountPercent > 0 && (
-                <span className="deal-badge">
-                  −{item.discountPercent}%
-                </span>
-              )}
-            </div>
+          {seasons.map((item) => (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              aria-selected={season === item}
+              className={
+                season === item ? 'ct-tab ct-tab-active' : 'ct-tab'
+              }
+              onClick={() => setSeason(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      )}
 
-            <div className="deal-body">
-              <p className="event-place">
-                {item.countryName} · {item.days} дн.
-                {item.season && ` · ${item.season}`}
-              </p>
-
-              <h3>{item.title}</h3>
-
-              {item.description && (
-                <p className="event-text">{item.description}</p>
-              )}
-
-              {item.includes.length > 0 && (
-                <ul className="deal-list">
-                  {item.includes.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              )}
-
-              {item.transport && (
-                <p className="event-text">
-                  <strong>Как добраться:</strong> {item.transport}
-                </p>
-              )}
-
-              <p>
-                {item.discountPercent > 0 && (
-                  <span className="price-old">
-                    {formatPrice(item.price)}
-                  </span>
-                )}{' '}
-                <span className="price-new">
-                  {formatPrice(item.discountedPrice)}
-                </span>{' '}
-                <small>за человека</small>
-              </p>
-
-              <Link
-                className="deal-button"
-                to={`/tours?country=${item.countryId}`}
-              >
-                Настроить под себя
-              </Link>
-            </div>
-          </li>
+      <ul className="ct-grid ct-grid-wide">
+        {visibleDeals.map((deal) => (
+          <DealCard key={deal.packageId} deal={deal} />
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
