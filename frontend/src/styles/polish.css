@@ -1,0 +1,190 @@
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(14, 85, 99, 0.18);
+}
+
+.ct-app h1,
+.ct-app h2 {
+  letter-spacing: -0.01em;
+}
+
+/* Шапка */
+.ct-header {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(160%) blur(10px);
+  box-shadow: 0 1px 0 rgba(19, 38, 44, 0.04);
+}
+
+.ct-nav a {
+  border-radius: 6px 6px 0 0;
+  transition: color 0.15s, background 0.15s;
+}
+
+.ct-nav a:hover {
+  background: rgba(14, 85, 99, 0.05);
+}
+
+.ct-logout {
+  transition: border-color 0.15s, color 0.15s;
+}
+
+/* Кнопки */
+.ct-btn {
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(14, 85, 99, 0.2);
+  transition: background 0.15s, color 0.15s, border-color 0.15s,
+    box-shadow 0.15s, transform 0.15s;
+}
+
+.ct-btn:hover {
+  box-shadow: 0 6px 16px rgba(14, 85, 99, 0.22);
+  transform: translateY(-1px);
+}
+
+.ct-btn:active {
+  box-shadow: none;
+  transform: translateY(0);
+}
+
+.ct-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+  transform: none;
+}
+
+.ct-btn-ghost,
+.ct-btn-outline-light {
+  box-shadow: none;
+}
+
+/* Поля */
+.ct-input,
+.ct-select {
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.ct-input:hover,
+.ct-select:hover {
+  border-color: #b5ad9d;
+}
+
+.ct-input:focus,
+.ct-select:focus {
+  border-color: var(--ct-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 85, 99, 0.15);
+}
+
+.ct-input::placeholder {
+  color: #9aa6aa;
+}
+
+.ct-input:disabled,
+.ct-select:disabled {
+  background: #f4f1ea;
+  color: var(--ct-muted);
+  cursor: not-allowed;
+}
+
+/* Карточки */
+.ct-card,
+.ct-trip,
+.ct-step,
+.ct-panel {
+  box-shadow: 0 1px 2px rgba(19, 38, 44, 0.04);
+}
+
+.ct-card {
+  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+}
+
+.ct-card:hover {
+  border-color: #d3cbbb;
+  box-shadow: var(--ct-shadow);
+  transform: translateY(-3px);
+}
+
+.ct-cover img {
+  transition: transform 0.5s ease;
+}
+
+.ct-card:hover .ct-cover img {
+  transform: scale(1.04);
+}
+
+.ct-steps li {
+  border-radius: 0 0 var(--ct-radius) var(--ct-radius);
+  box-shadow: 0 1px 2px rgba(19, 38, 44, 0.05);
+}
+
+.ct-variant {
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.ct-variant:hover {
+  box-shadow: 0 4px 14px rgba(19, 38, 44, 0.08);
+}
+
+.ct-city {
+  transition: border-color 0.15s;
+}
+
+/* Таблицы */
+.ct-table tbody tr {
+  transition: background 0.12s;
+}
+
+.ct-table tbody tr:hover td {
+  background: #fbf9f4;
+}
+
+/* Сообщения */
+.ct-alert {
+  border-left: 4px solid var(--ct-danger);
+}
+
+.ct-alert-success {
+  border-left-color: #166534;
+}
+
+/* Окно подтверждения */
+.ct-modal-backdrop {
+  animation: ct-fade 0.15s ease-out;
+}
+
+.ct-modal {
+  box-shadow: 0 24px 60px rgba(10, 30, 36, 0.3);
+  animation: ct-pop 0.18s ease-out;
+}
+
+@keyframes ct-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ct-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

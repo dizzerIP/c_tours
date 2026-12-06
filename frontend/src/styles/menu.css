@@ -1,0 +1,142 @@
+/* Десктоп: меню лежит в строке шапки как раньше */
+.ct-menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 32px;
+  min-width: 0;
+}
+
+.ct-menu .ct-nav {
+  flex: 1;
+}
+
+.ct-burger {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .ct-header-inner {
+    flex-wrap: nowrap;
+    gap: 16px;
+    justify-content: space-between;
+    min-height: 64px;
+    padding-block: 0;
+  }
+
+  .ct-burger {
+    display: inline-flex;
+    flex-direction: column;
+    flex: none;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0 11px;
+    border: 1px solid var(--ct-line);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .ct-burger span {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ct-ink);
+    transition: transform 0.2s, opacity 0.2s;
+  }
+
+  .ct-burger[aria-expanded='true'] span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .ct-burger[aria-expanded='true'] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .ct-burger[aria-expanded='true'] span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  /* Выпадающая панель под шапкой */
+  .ct-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    max-height: calc(100vh - 64px);
+    padding: 8px 24px 24px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--ct-line);
+    background: #fff;
+    box-shadow: 0 16px 32px rgba(19, 38, 44, 0.12);
+  }
+
+  .ct-menu.ct-menu-open {
+    display: flex;
+    animation: ct-menu-in 0.18s ease-out;
+  }
+
+  .ct-menu .ct-nav {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    order: 0;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .ct-menu .ct-nav a {
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--ct-line);
+    border-radius: 0;
+    font-size: 1.05rem;
+  }
+
+  .ct-menu .ct-nav a.active {
+    border-bottom-color: var(--ct-line);
+    color: var(--ct-primary);
+    font-weight: 600;
+  }
+
+  .ct-menu .ct-user {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin: 20px 0 0;
+  }
+
+  .ct-menu .ct-divider {
+    display: none;
+  }
+
+  .ct-menu .ct-admin-link {
+    display: block;
+    padding: 4px;
+    font-size: 1rem;
+  }
+
+  .ct-menu .ct-user-link {
+    padding: 4px;
+  }
+
+  .ct-menu .ct-logout,
+  .ct-menu .ct-btn {
+    width: 100%;
+    justify-content: center;
+    padding-block: 12px;
+  }
+}
+
+@keyframes ct-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
