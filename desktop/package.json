@@ -1,0 +1,37 @@
+{
+  "name": "c-tours-desktop",
+  "version": "1.0.0",
+  "description": "Настольная версия c.tours",
+  "main": "main.cjs",
+  "author": "c.tours",
+  "scripts": {
+    "build-app": "node scripts/prepare.cjs",
+    "start": "npm run build-app && electron .",
+    "dist": "npm run build-app && electron-builder --win"
+  },
+  "build": {
+    "appId": "ru.ctours.desktop",
+    "productName": "c.tours",
+    "asar": false,
+    "files": [
+      "main.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "build",
+        "to": "server"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

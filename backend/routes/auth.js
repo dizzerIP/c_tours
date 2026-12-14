@@ -28,11 +28,15 @@ const cookieOptions = {
   path: '/api/v1/auth'
 };
 
-// Пока разрешаем только наш локальный frontend.
+// Разрешаем локальный frontend и адрес настольного приложения.
 const allowedOrigins = new Set([
   'http://localhost:5173',
   'http://127.0.0.1:5173'
 ]);
+
+if (process.env.APP_ORIGIN) {
+  allowedOrigins.add(process.env.APP_ORIGIN);
+}
 
 function checkBrowserOrigin(req, res, next) {
   const origin = req.get('origin');

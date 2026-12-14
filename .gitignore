@@ -1,17 +1,18 @@
 # Зависимости
 node_modules/
 
-# Локальные переменные окружения и секреты
+# Секреты и окружение
 .env
 .env.*
 !.env.example
 
 # Локальная база данных
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 backend/data/
-backend/database/
 
 # Логи
 *.log
@@ -19,9 +20,13 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Сборка frontend
+# Сборка и отчёты
 frontend/dist/
 frontend/build/
+desktop/build/
+desktop/dist/
+coverage/
+*.exe
 
 # Системные файлы
 .DS_Store
