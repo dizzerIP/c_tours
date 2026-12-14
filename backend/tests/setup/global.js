@@ -61,6 +61,17 @@ export function setup() {
     );
   }
 
+  const packageColumns = db
+  .prepare('PRAGMA table_info(packages)')
+  .all()
+  .map((column) => column.name);
+
+  for (const column of ['carrier_name', 'hotel_name', 'program_events']) {
+    if (!packageColumns.includes(column)) {
+      db.exec(`ALTER TABLE packages ADD COLUMN ${column} TEXT`);
+    }
+  }
+
   db.pragma('wal_checkpoint(TRUNCATE)');
   db.pragma('journal_mode = DELETE');
   db.close();
