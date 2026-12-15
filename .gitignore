@@ -39,3 +39,11 @@ Thumbs.db
 # Локальные рабочие материалы
 info1.txt
 *.xlsx
+
+node_modules/
+dist/
+coverage/
+.env
+*.db
+desktop/build/
+desktop/dist/
