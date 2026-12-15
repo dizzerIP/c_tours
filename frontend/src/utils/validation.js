@@ -5,7 +5,7 @@ export const EMAIL_PATTERN =
 
 export const PHONE_PATTERN = /^\+7\d{10}$/;
 
-/* ---------- Фильтры при вводе ---------- */
+// Фильтры при вводе
 
 // Имя: только буквы любого алфавита, пробел, дефис, апостроф, точка.
 export function sanitizeName(value) {

@@ -19,13 +19,13 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     css: false,
-    setupFiles: ['./src/test/setup.js'],
-    include: ['src/**/*.test.{js,jsx}'],
+    setupFiles: ['./tests/setup.js'],
+    include: ['tests/**/*.test.{js,jsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
       include: ['src/**/*.{js,jsx}'],
-      exclude: ['src/**/*.test.{js,jsx}', 'src/test/**', 'src/main.jsx']
+      exclude: ['src/main.jsx']
     }
   }
 });
