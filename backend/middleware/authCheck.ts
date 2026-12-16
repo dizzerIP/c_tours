@@ -1,8 +1,14 @@
+import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import type { JwtPayload } from 'jsonwebtoken';
 
 import { getUserById } from '../models/users.js';
 
-export default function authCheck(req, res, next) {
+export default function authCheck(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Response | void {
   const authorization = req.get('authorization');
 
   const match = authorization?.match(/^Bearer\s+(\S+)$/i);
@@ -16,12 +22,12 @@ export default function authCheck(req, res, next) {
     });
   }
 
-  let payload;
+  let payload: string | JwtPayload;
 
   try {
     payload = jwt.verify(
-      match[1],
-      process.env.JWT_ACCESS_SECRET,
+      match[1] as string,
+      process.env.JWT_ACCESS_SECRET as string,
       {
         algorithms: ['HS256'],
         issuer: 'c.tours-api',

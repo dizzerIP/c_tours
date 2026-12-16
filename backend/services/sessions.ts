@@ -1,35 +1,42 @@
 import { createHash, randomBytes } from 'node:crypto';
+
 import jwt from 'jsonwebtoken';
 
 import db from '../db.js';
-
 import { getUserById } from '../models/users.js';
-
 import {
   saveRefreshToken,
   getRefreshTokenByHash,
   revokeRefreshToken
 } from '../models/tokens.js';
+import type { User } from '../types.js';
 
 export const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ACCESS_TTL_SECONDS = 15 * 60;
 
-function hashToken(token) {
+export interface AccessData {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresInSeconds: number;
+  user: Pick<User, 'userId' | 'phoneNumber' | 'fullName' | 'email' | 'role'>;
+}
+
+function hashToken(token: string): string {
   return createHash('sha256')
     .update(token)
     .digest('hex');
 }
 
-function validTokenFormat(token) {
+function validTokenFormat(token: unknown): token is string {
   return typeof token === 'string' &&
     /^[a-f0-9]{96}$/.test(token);
 }
 
-function createAccessData(user) {
+function createAccessData(user: User): AccessData {
   const accessToken = jwt.sign(
     {},
-    process.env.JWT_ACCESS_SECRET,
+    process.env.JWT_ACCESS_SECRET as string,
     {
       algorithm: 'HS256',
       subject: user.userId,
@@ -54,7 +61,10 @@ function createAccessData(user) {
   };
 }
 
-export function startSession(userId) {
+export function startSession(userId: string): {
+  refreshToken: string;
+  data: AccessData;
+} {
   const user = getUserById(userId);
 
   if (!user || user.status !== 'active') {
@@ -77,46 +87,50 @@ export function startSession(userId) {
   };
 }
 
-const restoreSessionTransaction = db.transaction((refreshToken) => {
-  if (!validTokenFormat(refreshToken)) {
-    return null;
+const restoreSessionTransaction = db.transaction(
+  (refreshToken: unknown): { data: AccessData } | null => {
+    if (!validTokenFormat(refreshToken)) {
+      return null;
+    }
+
+    const savedToken = getRefreshTokenByHash(
+      hashToken(refreshToken)
+    );
+
+    const now = Date.now();
+
+    if (
+      !savedToken ||
+      savedToken.revokedAt !== null ||
+      savedToken.expiresAt <= now
+    ) {
+      return null;
+    }
+
+    const user = getUserById(savedToken.userId);
+
+    if (!user || user.status !== 'active') {
+      revokeRefreshToken({
+        tokenId: savedToken.tokenId,
+        now
+      });
+
+      return null;
+    }
+
+    return {
+      data: createAccessData(user)
+    };
   }
+);
 
-  const savedToken = getRefreshTokenByHash(
-    hashToken(refreshToken)
-  );
-
-  const now = Date.now();
-
-  if (
-    !savedToken ||
-    savedToken.revokedAt !== null ||
-    savedToken.expiresAt <= now
-  ) {
-    return null;
-  }
-
-  const user = getUserById(savedToken.userId);
-
-  if (!user || user.status !== 'active') {
-    revokeRefreshToken({
-      tokenId: savedToken.tokenId,
-      now
-    });
-
-    return null;
-  }
-
-  return {
-    data: createAccessData(user)
-  };
-});
-
-export function restoreSession(refreshToken) {
+export function restoreSession(
+  refreshToken: unknown
+): { data: AccessData } | null {
   return restoreSessionTransaction.immediate(refreshToken);
 }
 
-export function endSession(refreshToken) {
+export function endSession(refreshToken: unknown): void {
   if (!validTokenFormat(refreshToken)) {
     return;
   }

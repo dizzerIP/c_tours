@@ -1,31 +1,35 @@
 export class AuthError extends Error {
+  readonly status = 401;
+
   constructor(message = 'Требуется авторизация.') {
     super(message);
     this.name = 'AuthError';
-    this.status = 401;
   }
 }
 
 export class BadRequestError extends Error {
+  readonly status = 400;
+
   constructor(message = 'Некорректный запрос.') {
     super(message);
     this.name = 'BadRequestError';
-    this.status = 400;
   }
 }
 
 export class NotAllowedError extends Error {
+  readonly status = 403;
+
   constructor(message = 'Доступ запрещён.') {
     super(message);
     this.name = 'NotAllowedError';
-    this.status = 403;
   }
 }
 
 export class NotFoundError extends Error {
+  readonly status = 404;
+
   constructor(message = 'Не найдено.') {
     super(message);
     this.name = 'NotFoundError';
-    this.status = 404;
   }
 }

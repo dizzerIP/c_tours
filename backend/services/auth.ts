@@ -1,7 +1,6 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 
 import db from '../db.js';
-
 import {
   saveOtp,
   getLatestOtp,
@@ -10,6 +9,7 @@ import {
   increaseOtpAttempts,
   markOtpConsumed
 } from '../models/otp.js';
+import type { OtpRow } from '../types.js';
 
 const OTP_TTL_MS = 2 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
@@ -23,7 +23,28 @@ const NAME_PATTERN = /^\p{L}[\p{L}\s'’.-]*$/u;
 const EMAIL_PATTERN =
   /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
-function normalizePhone(value) {
+export interface Failure {
+  error: { status: number; code: string; message: string };
+}
+
+interface DbUser {
+  user_id: string;
+  phone_number: string;
+  full_name: string | null;
+  email: string | null;
+  role: string;
+  status: string;
+}
+
+interface RegisterPayload {
+  phone?: unknown;
+  fullName?: unknown;
+  email?: unknown;
+  consent?: unknown;
+  code?: unknown;
+}
+
+function normalizePhone(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
   }
@@ -37,17 +58,17 @@ function normalizePhone(value) {
   return phone;
 }
 
-function hashCode(code) {
+function hashCode(code: string): string {
   return createHash('sha256')
     .update(code)
     .digest('hex');
 }
 
-function failure(status, code, message) {
+function failure(status: number, code: string, message: string): Failure {
   return { error: { status, code, message } };
 }
 
-const invalidPhone = () =>
+const invalidPhone = (): Failure =>
   failure(
     400,
     'INVALID_PHONE',
@@ -72,7 +93,10 @@ const insertUser = db.prepare(`
   VALUES (?, ?, ?, ?, 'user', 'active')
 `);
 
-function publicUser(user) {
+const findUserByPhone = (phoneNumber: string): DbUser | undefined =>
+  selectUserByPhone.get(phoneNumber) as DbUser | undefined;
+
+function publicUser(user: DbUser) {
   return {
     userId: user.user_id,
     phoneNumber: user.phone_number,
@@ -82,7 +106,7 @@ function publicUser(user) {
   };
 }
 
-export function requestOtp(phone) {
+export function requestOtp(phone: unknown) {
   const phoneNumber = normalizePhone(phone);
 
   if (!phoneNumber) {
@@ -146,14 +170,14 @@ export function requestOtp(phone) {
   };
 }
 
-export function requestRegistrationOtp(phone) {
+export function requestRegistrationOtp(phone: unknown) {
   const phoneNumber = normalizePhone(phone);
 
   if (!phoneNumber) {
     return invalidPhone();
   }
 
-  if (selectUserByPhone.get(phoneNumber)) {
+  if (findUserByPhone(phoneNumber)) {
     return failure(
       409,
       'PHONE_TAKEN',
@@ -165,7 +189,10 @@ export function requestRegistrationOtp(phone) {
 }
 
 // Общая проверка кода. Код не гасится: это делает вызывающая функция.
-function checkOtp(phoneNumber, code) {
+function checkOtp(
+  phoneNumber: string,
+  code: unknown
+): Failure | { otp: OtpRow } {
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) {
     return failure(400, 'INVALID_OTP_CODE', 'Введите 6 цифр кода.');
   }
@@ -204,7 +231,7 @@ function checkOtp(phoneNumber, code) {
   return { otp };
 }
 
-export function verifyOtp(phone, code) {
+export function verifyOtp(phone: unknown, code: unknown) {
   const phoneNumber = normalizePhone(phone);
 
   if (!phoneNumber) {
@@ -213,12 +240,12 @@ export function verifyOtp(phone, code) {
 
   const checked = checkOtp(phoneNumber, code);
 
-  if (checked.error) {
+  if ('error' in checked) {
     return checked;
   }
 
   const now = Date.now();
-  const user = selectUserByPhone.get(phoneNumber);
+  const user = findUserByPhone(phoneNumber);
 
   if (!user) {
     markOtpConsumed(checked.otp.otpId, now);
@@ -246,22 +273,23 @@ export function verifyOtp(phone, code) {
   };
 }
 
-export function registerUser(payload) {
-  const phoneNumber = normalizePhone(payload?.phone);
+export function registerUser(payload: RegisterPayload | null | undefined) {
+  const input: RegisterPayload = payload ?? {};
+  const phoneNumber = normalizePhone(input.phone);
 
   if (!phoneNumber) {
     return invalidPhone();
   }
 
   const fullName =
-    typeof payload.fullName === 'string'
-      ? payload.fullName.trim()
+    typeof input.fullName === 'string'
+      ? input.fullName.trim()
       : '';
 
   const email =
-    typeof payload.email === 'string' ? payload.email.trim() : '';
+    typeof input.email === 'string' ? input.email.trim() : '';
 
-    if (
+  if (
     fullName.length < 2 ||
     fullName.length > 100 ||
     !NAME_PATTERN.test(fullName)
@@ -276,7 +304,7 @@ export function registerUser(payload) {
   if (
     email &&
     (email.length > 254 ||
-      email.split('@')[0].length > 64 ||
+      (email.split('@')[0] ?? '').length > 64 ||
       email.includes('..') ||
       !EMAIL_PATTERN.test(email))
   ) {
@@ -287,7 +315,7 @@ export function registerUser(payload) {
     );
   }
 
-  if (payload.consent !== true) {
+  if (input.consent !== true) {
     return failure(
       400,
       'CONSENT_REQUIRED',
@@ -295,7 +323,7 @@ export function registerUser(payload) {
     );
   }
 
-  if (selectUserByPhone.get(phoneNumber)) {
+  if (findUserByPhone(phoneNumber)) {
     return failure(
       409,
       'PHONE_TAKEN',
@@ -303,9 +331,9 @@ export function registerUser(payload) {
     );
   }
 
-  const checked = checkOtp(phoneNumber, payload.code);
+  const checked = checkOtp(phoneNumber, input.code);
 
-  if (checked.error) {
+  if ('error' in checked) {
     return checked;
   }
 
@@ -317,8 +345,10 @@ export function registerUser(payload) {
       email || null
     );
   } catch (insertError) {
-    if (String(insertError.code).startsWith('SQLITE_CONSTRAINT')) {
-      const emailTaken = String(insertError.message).includes(
+    const dbError = insertError as { code?: unknown; message?: unknown };
+
+    if (String(dbError.code).startsWith('SQLITE_CONSTRAINT')) {
+      const emailTaken = String(dbError.message).includes(
         'users.email'
       );
 
@@ -336,7 +366,7 @@ export function registerUser(payload) {
 
   markOtpConsumed(checked.otp.otpId, Date.now());
 
-  const user = selectUserByPhone.get(phoneNumber);
+  const user = findUserByPhone(phoneNumber) as DbUser;
 
   return {
     data: {

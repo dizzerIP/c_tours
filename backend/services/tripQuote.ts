@@ -1,34 +1,69 @@
 import { BadRequestError } from '../errors.js';
-
 import {
   getEvents,
   getActiveCities,
   getHotels,
   getCarriers
 } from '../models/travel.js';
+import type { ActiveCity, Hotel, TravelEvent } from '../types.js';
+import { addDays, getSeason, isValidDate, todayString } from './tripDates.js';
+import type { Season } from './tripDates.js';
 
-import {
-  addDays,
-  getSeason,
-  isValidDate,
-  todayString
-} from './tripDates.js';
+type TierId = 'budget' | 'standard' | 'premium';
 
-const TIERS = [
+interface Tier {
+  id: TierId;
+  label: string;
+}
+
+interface Stay {
+  city: ActiveCity;
+  nights: number;
+  arrive: string | null;
+  depart: string | null;
+}
+
+interface StayItem {
+  cityId?: unknown;
+  nights?: unknown;
+}
+
+interface Overrides {
+  carrierId: string;
+  hotels: Record<string, unknown>;
+}
+
+export interface QuoteBody {
+  countryId?: unknown;
+  travelers?: unknown;
+  tier?: unknown;
+  startDate?: unknown;
+  items?: unknown;
+  eventIds?: unknown;
+  overrides?: unknown;
+}
+
+const TIERS: Tier[] = [
   { id: 'budget', label: 'Бюджетный' },
   { id: 'standard', label: 'Комфорт' },
   { id: 'premium', label: 'Премиум' }
 ];
 
-const tierIndex = (id) => TIERS.findIndex((tier) => tier.id === id);
+const tierIndex = (id: unknown): number =>
+  TIERS.findIndex((tier) => tier.id === id);
 
-function tierOfStars(stars) {
+function tierOfStars(stars: number): TierId {
   if (stars <= 3) return 'budget';
   if (stars === 4) return 'standard';
   return 'premium';
 }
 
-function pick(items, tier, getTier, getPrice) {
+function pick<T>(
+  items: T[],
+  tier: TierId,
+  getTier: (item: T) => string,
+  getPrice: (item: T) => number
+): T | null {
   const target = tierIndex(tier);
 
   return (
@@ -41,7 +76,7 @@ function pick(items, tier, getTier, getPrice) {
   );
 }
 
-function parseStartDate(value) {
+function parseStartDate(value: unknown): string | null {
   if (value === undefined || value === null || value === '') {
     return null;
   }
@@ -65,7 +100,7 @@ function parseStartDate(value) {
   return value;
 }
 
-export function buildQuote(body = {}) {
+export function buildQuote(body: QuoteBody = {}) {
   const countryId = String(body.countryId || '');
   const travelers = Number(body.travelers);
 
@@ -73,7 +108,8 @@ export function buildQuote(body = {}) {
     throw new BadRequestError('Количество путешественников — от 1 до 10.');
   }
 
-  const tier = tierIndex(body.tier) >= 0 ? body.tier : 'standard';
+  const tier: TierId =
+    tierIndex(body.tier) >= 0 ? (body.tier as TierId) : 'standard';
   const startDate = parseStartDate(body.startDate);
 
   const cities = getActiveCities().filter(
@@ -84,16 +120,18 @@ export function buildQuote(body = {}) {
     throw new BadRequestError('Выберите страну.');
   }
 
-  const items = Array.isArray(body.items) ? body.items : [];
+  const items = (Array.isArray(body.items) ? body.items : []) as Array<
+    StayItem | null | undefined
+  >;
 
   if (items.length === 0 || items.length > 10) {
     throw new BadRequestError('Выберите от 1 до 10 городов.');
   }
 
-  const seen = new Set();
-  let cursor = startDate;
+  const seen = new Set<string>();
+  let cursor: string | null = startDate;
 
-  const stays = items.map((item) => {
+  const stays: Stay[] = items.map((item) => {
     const city = cities.find((entry) => entry.cityId === item?.cityId);
     const nights = Number(item?.nights);
 
@@ -121,11 +159,11 @@ export function buildQuote(body = {}) {
     (event) => event.countryId === countryId
   );
 
-  const eventIds = Array.isArray(body.eventIds) ? body.eventIds : [];
+  const eventIds = (Array.isArray(body.eventIds) ? body.eventIds : []) as unknown[];
 
   const requestedEvents = eventIds
     .map((id) => countryEvents.find((event) => event.eventId === id))
-    .filter(Boolean);
+    .filter((event): event is TravelEvent => Boolean(event));
 
   const chosenEvents = requestedEvents.filter((event) => {
     const stay = stays.find((entry) => entry.city.cityId === event.cityId);
@@ -138,7 +176,10 @@ export function buildQuote(body = {}) {
       return true;
     }
 
-    return event.startsAt <= stay.depart && event.endsAt >= stay.arrive;
+    return (
+      event.startsAt <= (stay.depart as string) &&
+      event.endsAt >= (stay.arrive as string)
+    );
   });
 
   const carriers = getCarriers().filter(
@@ -150,23 +191,23 @@ export function buildQuote(body = {}) {
   }
 
   const allHotels = getHotels();
-  const hotelsByCity = {};
+  const hotelsByCity: Record<string, Hotel[]> = {};
 
   stays.forEach(({ city }) => {
-    hotelsByCity[city.cityId] = allHotels.filter(
-      (hotel) => hotel.cityId === city.cityId
-    );
+    const cityHotels = allHotels.filter((hotel) => hotel.cityId === city.cityId);
 
-    if (hotelsByCity[city.cityId].length === 0) {
+    hotelsByCity[city.cityId] = cityHotels;
+
+    if (cityHotels.length === 0) {
       throw new BadRequestError(`В городе ${city.nameRu} пока нет отелей.`);
     }
   });
 
   const rooms = Math.ceil(travelers / 2);
-  const tripSeason = startDate ? getSeason(startDate) : null;
+  const tripSeason: Season | null = startDate ? getSeason(startDate) : null;
   const transportFactor = tripSeason ? tripSeason.transportFactor : 1;
 
-  function hotelCost(hotel, stay) {
+  function hotelCost(hotel: Hotel, stay: Stay): number {
     if (!stay.arrive) {
       return Math.round(hotel.pricePerNight * stay.nights * rooms);
     }
@@ -182,19 +223,19 @@ export function buildQuote(body = {}) {
     return Math.round(sum * rooms);
   }
 
-  function buildVariant(tierId, overrides) {
+  function buildVariant(tierId: TierId, overrides: Overrides) {
     const carrier =
       carriers.find((entry) => entry.carrierId === overrides.carrierId) ??
-      pick(carriers, tierId, (c) => c.tier, (c) => c.price);
+      pick(carriers, tierId, (c) => c.tier, (c) => c.price)!;
 
     const stayLines = stays.map((stay) => {
-      const list = hotelsByCity[stay.city.cityId];
+      const list = hotelsByCity[stay.city.cityId] ?? [];
 
       const hotel =
         list.find(
           (entry) => entry.hotelId === overrides.hotels[stay.city.cityId]
         ) ??
-        pick(list, tierId, (h) => tierOfStars(h.stars), (h) => h.pricePerNight);
+        pick(list, tierId, (h) => tierOfStars(h.stars), (h) => h.pricePerNight)!;
 
       return {
         cityId: stay.city.cityId,
@@ -221,7 +262,7 @@ export function buildQuote(body = {}) {
 
     return {
       tier: tierId,
-      label: TIERS[tierIndex(tierId)].label,
+      label: TIERS[tierIndex(tierId)]!.label,
       carrier: { ...carrier, cost: transport },
       stays: stayLines,
       events: eventLines,
@@ -235,14 +276,17 @@ export function buildQuote(body = {}) {
     };
   }
 
-  const rawOverrides = body.overrides ?? {};
+  const rawOverrides = (body.overrides ?? {}) as {
+    carrierId?: unknown;
+    hotels?: unknown;
+  };
 
-  const overrides = {
+  const overrides: Overrides = {
     carrierId:
       typeof rawOverrides.carrierId === 'string' ? rawOverrides.carrierId : '',
     hotels:
       rawOverrides.hotels && typeof rawOverrides.hotels === 'object'
-        ? rawOverrides.hotels
+        ? (rawOverrides.hotels as Record<string, unknown>)
         : {}
   };
 
@@ -253,7 +297,7 @@ export function buildQuote(body = {}) {
     current: buildVariant(tier, overrides),
     options: { carriers, hotelsByCity },
     meta: {
-      countryName: cities[0].countryName,
+      countryName: cities[0]!.countryName,
       startDate,
       endDate,
       nights: stays.reduce((sum, stay) => sum + stay.nights, 0),

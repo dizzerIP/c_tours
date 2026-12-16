@@ -1,4 +1,15 @@
-export default function errorHandler(error, _req, res, _next) {
+import type { NextFunction, Request, Response } from 'express';
+
+interface HandledError extends Error {
+  code?: string;
+}
+
+export default function errorHandler(
+  error: HandledError,
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+): Response {
   let type = error.name;
 
   if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -7,9 +18,9 @@ export default function errorHandler(error, _req, res, _next) {
     type = 'ForeignKeyError';
   }
 
-  let status;
-  let code;
-  let message;
+  let status: number;
+  let code: string;
+  let message: string;
 
   switch (type) {
     case 'AuthError':

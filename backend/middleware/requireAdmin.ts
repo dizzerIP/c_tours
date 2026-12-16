@@ -1,6 +1,12 @@
+import type { NextFunction, Request, Response } from 'express';
+
 import { AuthError, NotAllowedError } from '../errors.js';
 
-export default function requireAdmin(req, _res, next) {
+export default function requireAdmin(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void {
   if (!req.user) {
     throw new AuthError();
   }

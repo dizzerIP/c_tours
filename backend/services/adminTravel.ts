@@ -1,12 +1,69 @@
 import { randomUUID } from 'node:crypto';
 
 import db from '../db.js';
-
 import { BadRequestError } from '../errors.js';
-
 import { isValidDate } from './tripDates.js';
 
-const field = (key, column, type, label, extra = {}) => ({
+export type FieldType =
+  | 'text'
+  | 'textarea'
+  | 'url'
+  | 'city'
+  | 'country'
+  | 'select'
+  | 'number'
+  | 'int'
+  | 'bool'
+  | 'date';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface FieldDef {
+  key: string;
+  column: string;
+  type: FieldType;
+  label: string;
+  required?: boolean;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  default?: string | number | boolean;
+  options?: SelectOption[];
+}
+
+export interface ColumnDef {
+  key: string;
+  label: string;
+  format?: 'bool' | 'money' | 'percent';
+}
+
+export type FieldValue = string | number | null;
+export type FieldValues = Record<string, FieldValue>;
+export type Row = Record<string, unknown>;
+
+export interface EntityDef {
+  title: string;
+  singular: string;
+  table: string;
+  idColumn: string;
+  select?: string;
+  join?: string;
+  orderBy: string;
+  fields: FieldDef[];
+  columns: ColumnDef[];
+  validate?: (values: FieldValues) => void;
+}
+
+const field = (
+  key: string,
+  column: string,
+  type: FieldType,
+  label: string,
+  extra: Partial<FieldDef> = {}
+): FieldDef => ({
   key,
   column,
   type,
@@ -14,22 +71,26 @@ const field = (key, column, type, label, extra = {}) => ({
   ...extra
 });
 
-const TIERS = [
+const TIERS: SelectOption[] = [
   { value: 'budget', label: 'Бюджетный' },
   { value: 'standard', label: 'Комфорт' },
   { value: 'premium', label: 'Премиум' }
 ];
 
-const KINDS = [
+const KINDS: SelectOption[] = [
   { value: 'air', label: 'Авиа' },
   { value: 'train', label: 'Поезд' },
   { value: 'bus', label: 'Автобус' },
   { value: 'ship', label: 'Паром' }
 ];
 
-const SEASONS = ['Зима', 'Весна', 'Лето', 'Осень', 'Межсезонье'].map(
-  (value) => ({ value, label: value })
-);
+const SEASONS: SelectOption[] = [
+  'Зима',
+  'Весна',
+  'Лето',
+  'Осень',
+  'Межсезонье'
+].map((value) => ({ value, label: value }));
 
 const PERMANENT_START = '2020-01-01';
 const PERMANENT_END = '2099-12-31';
@@ -82,7 +143,7 @@ export const ENTITIES = {
       { key: 'price', label: 'Цена', format: 'money' },
       { key: 'isActive', label: 'Активно', format: 'bool' }
     ],
-    validate(values) {
+    validate(values: FieldValues): void {
       if (values.isPermanent) {
         values.startsAt = PERMANENT_START;
         values.endsAt = PERMANENT_END;
@@ -90,13 +151,16 @@ export const ENTITIES = {
         return;
       }
 
-      if (!values.startsAt || !values.endsAt) {
+      const startsAt = values.startsAt as string | null;
+      const endsAt = values.endsAt as string | null;
+
+      if (!startsAt || !endsAt) {
         throw new BadRequestError(
           'Укажите даты начала и окончания или отметьте событие как постоянное.'
         );
       }
 
-      if (values.endsAt < values.startsAt) {
+      if (endsAt < startsAt) {
         throw new BadRequestError(
           'Дата окончания не может быть раньше даты начала.'
         );
@@ -263,47 +327,74 @@ export const ENTITIES = {
       { key: 'isActive', label: 'Активно', format: 'bool' }
     ]
   }
-};
+} satisfies Record<string, EntityDef>;
 
-export function getMeta() {
-  const entities = {};
+export type EntityName = keyof typeof ENTITIES;
 
-  Object.entries(ENTITIES).forEach(([name, entity]) => {
-    entities[name] = {
-      title: entity.title,
-      singular: entity.singular,
-      fields: entity.fields.map(
-        ({
-          key,
-          type,
-          label,
-          required,
-          options,
-          default: def,
-          min,
-          max,
-          maxLength
-        }) => ({
-          key,
-          type,
-          label,
-          required: Boolean(required),
-          options,
-          default: def,
-          min,
-          max,
-          maxLength
-        })
-      ),
-      columns: entity.columns
-    };
-  });
+interface EntityMeta {
+  title: string;
+  singular: string;
+  fields: Array<{
+    key: string;
+    type: FieldType;
+    label: string;
+    required: boolean;
+    options: SelectOption[] | undefined;
+    default: FieldDef['default'];
+    min: number | undefined;
+    max: number | undefined;
+    maxLength: number | undefined;
+  }>;
+  columns: ColumnDef[];
+}
+
+export function getMeta(): {
+  entities: Record<string, EntityMeta>;
+  lookups: {
+    countries: Array<{ id: string; name: string }>;
+    cities: Array<{ id: string; name: string; countryName: string }>;
+  };
+} {
+  const entities: Record<string, EntityMeta> = {};
+
+  (Object.entries(ENTITIES) as [string, EntityDef][]).forEach(
+    ([name, entity]) => {
+      entities[name] = {
+        title: entity.title,
+        singular: entity.singular,
+        fields: entity.fields.map(
+          ({
+            key,
+            type,
+            label,
+            required,
+            options,
+            default: def,
+            min,
+            max,
+            maxLength
+          }) => ({
+            key,
+            type,
+            label,
+            required: Boolean(required),
+            options,
+            default: def,
+            min,
+            max,
+            maxLength
+          })
+        ),
+        columns: entity.columns
+      };
+    }
+  );
 
   const countries = db
     .prepare(
       'SELECT country_id AS id, name_ru AS name FROM countries ORDER BY name_ru'
     )
-    .all();
+    .all() as Array<{ id: string; name: string }>;
 
   const cities = db
     .prepare(`
@@ -312,7 +403,7 @@ export function getMeta() {
       JOIN countries AS co ON co.country_id = c.country_id
       ORDER BY co.name_ru, c.name_ru
     `)
-    .all();
+    .all() as Array<{ id: string; name: string; countryName: string }>;
 
   return { entities, lookups: { countries, cities } };
 }
@@ -328,7 +419,7 @@ const NUMBER_PATTERN = /^\d+(\.\d{1,2})?$/;
 const DEFAULT_LINE_MAX = 200;
 const DEFAULT_TEXT_MAX = 2000;
 
-function isSafeUrl(text) {
+function isSafeUrl(text: string): boolean {
   if (/[\s"'`<>]/.test(text)) {
     return false;
   }
@@ -346,7 +437,7 @@ function isSafeUrl(text) {
   }
 }
 
-function parseField(item, raw) {
+function parseField(item: FieldDef, raw: unknown): FieldValue {
   const label = item.label;
 
   if (item.type === 'bool') {
@@ -367,7 +458,7 @@ function parseField(item, raw) {
         throw new BadRequestError(`Заполните поле «${label}».`);
       }
 
-      return item.default ?? null;
+      return (item.default as number | undefined) ?? null;
     }
 
     const textValue = String(raw).trim();
@@ -454,7 +545,7 @@ function parseField(item, raw) {
   }
 
   if (item.type === 'select') {
-    if (!item.options.some((option) => option.value === text)) {
+    if (!(item.options ?? []).some((option) => option.value === text)) {
       throw new BadRequestError(`Поле «${label}»: недопустимое значение.`);
     }
 
@@ -480,8 +571,11 @@ function parseField(item, raw) {
   return text.replace(/\s+/g, ' ');
 }
 
-function parseBody(entity, body = {}) {
-  const values = {};
+function parseBody(
+  entity: EntityDef,
+  body: Record<string, unknown> = {}
+): FieldValues {
+  const values: FieldValues = {};
 
   entity.fields.forEach((item) => {
     values[item.key] = parseField(item, body[item.key]);
@@ -494,7 +588,7 @@ function parseBody(entity, body = {}) {
   return values;
 }
 
-function selectSql(entity) {
+function selectSql(entity: EntityDef): string {
   const columns = entity.fields
     .map((item) => `t.${item.column} AS ${item.key}`)
     .join(', ');
@@ -508,17 +602,22 @@ function selectSql(entity) {
   `;
 }
 
-export function listRows(entity) {
-  return db.prepare(`${selectSql(entity)} ORDER BY ${entity.orderBy}`).all();
+export function listRows(entity: EntityDef): Row[] {
+  return db
+    .prepare(`${selectSql(entity)} ORDER BY ${entity.orderBy}`)
+    .all() as Row[];
 }
 
-export function getRow(entity, id) {
+export function getRow(entity: EntityDef, id: string): Row | undefined {
   return db
     .prepare(`${selectSql(entity)} WHERE t.${entity.idColumn} = ?`)
-    .get(id);
+    .get(id) as Row | undefined;
 }
 
-export function createRow(entity, body) {
+export function createRow(
+  entity: EntityDef,
+  body: Record<string, unknown>
+): Row | undefined {
   const values = parseBody(entity, body);
   const id = randomUUID();
 
@@ -527,12 +626,16 @@ export function createRow(entity, body) {
   db.prepare(
     `INSERT INTO ${entity.table} (${columns.join(', ')})
      VALUES (${columns.map(() => '?').join(', ')})`
-  ).run(id, ...entity.fields.map((item) => values[item.key]));
+  ).run(id, ...entity.fields.map((item) => values[item.key] ?? null));
 
   return getRow(entity, id);
 }
 
-export function updateRow(entity, id, body) {
+export function updateRow(
+  entity: EntityDef,
+  id: string,
+  body: Record<string, unknown>
+): Row | undefined {
   const values = parseBody(entity, body);
 
   const assignments = entity.fields
@@ -541,11 +644,11 @@ export function updateRow(entity, id, body) {
 
   db.prepare(
     `UPDATE ${entity.table} SET ${assignments} WHERE ${entity.idColumn} = ?`
-  ).run(...entity.fields.map((item) => values[item.key]), id);
+  ).run(...entity.fields.map((item) => values[item.key] ?? null), id);
 
   return getRow(entity, id);
 }
 
-export function deleteRow(entity, id) {
+export function deleteRow(entity: EntityDef, id: string): void {
   db.prepare(`DELETE FROM ${entity.table} WHERE ${entity.idColumn} = ?`).run(id);
 }
