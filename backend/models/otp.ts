@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
 
 import db from '../db.js';
+import type { OtpRow } from '../types.js';
 
-const insertOtp = db.prepare(`
+interface SaveOtpInput {
+  phoneNumber: string;
+  codeHash: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+const insertOtp = db.prepare<SaveOtpInput & { otpId: string }>(`
   INSERT INTO phone_otp (
     otp_id,
     phone_number,
@@ -19,7 +27,7 @@ const insertOtp = db.prepare(`
   )
 `);
 
-const selectLatestOtp = db.prepare(`
+const selectLatestOtp = db.prepare<[string], OtpRow>(`
   SELECT
     otp_id AS otpId,
     phone_number AS phoneNumber,
@@ -34,7 +42,7 @@ const selectLatestOtp = db.prepare(`
   LIMIT 1
 `);
 
-const selectRecentCount = db.prepare(`
+const selectRecentCount = db.prepare<[string, number], { total: number }>(`
   SELECT COUNT(*) AS total
   FROM phone_otp
   WHERE
@@ -42,7 +50,7 @@ const selectRecentCount = db.prepare(`
     AND created_at >= ?
 `);
 
-const consumeOutstanding = db.prepare(`
+const consumeOutstanding = db.prepare<[number, string]>(`
   UPDATE phone_otp
   SET consumed_at = ?
   WHERE
@@ -50,7 +58,7 @@ const consumeOutstanding = db.prepare(`
     AND consumed_at IS NULL
 `);
 
-const incrementAttempts = db.prepare(`
+const incrementAttempts = db.prepare<[string]>(`
   UPDATE phone_otp
   SET attempts = attempts + 1
   WHERE
@@ -59,7 +67,7 @@ const incrementAttempts = db.prepare(`
     AND attempts < 5
 `);
 
-const consumeOtp = db.prepare(`
+const consumeOtp = db.prepare<[number, string]>(`
   UPDATE phone_otp
   SET consumed_at = ?
   WHERE
@@ -72,7 +80,7 @@ export function saveOtp({
   codeHash,
   createdAt,
   expiresAt
-}) {
+}: SaveOtpInput): string {
   const otpId = randomUUID();
 
   insertOtp.run({
@@ -86,22 +94,22 @@ export function saveOtp({
   return otpId;
 }
 
-export function getLatestOtp(phoneNumber) {
+export function getLatestOtp(phoneNumber: string): OtpRow | undefined {
   return selectLatestOtp.get(phoneNumber);
 }
 
-export function countRecentOtp(phoneNumber, since) {
-  return selectRecentCount.get(phoneNumber, since).total;
+export function countRecentOtp(phoneNumber: string, since: number): number {
+  return (selectRecentCount.get(phoneNumber, since) as { total: number }).total;
 }
 
-export function invalidateOutstandingOtp(phoneNumber, now) {
+export function invalidateOutstandingOtp(phoneNumber: string, now: number): number {
   return consumeOutstanding.run(now, phoneNumber).changes;
 }
 
-export function increaseOtpAttempts(otpId) {
+export function increaseOtpAttempts(otpId: string): number {
   return incrementAttempts.run(otpId).changes;
 }
 
-export function markOtpConsumed(otpId, now) {
+export function markOtpConsumed(otpId: string, now: number): number {
   return consumeOtp.run(now, otpId).changes;
 }

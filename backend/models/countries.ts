@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import db from '../db.js';
+import type { AdminCountry, Country } from '../types.js';
 
-const selectPublicCountries = db.prepare(`
+const selectPublicCountries = db.prepare<[], Country>(`
   SELECT
     country_id AS countryId,
     name_ru AS nameRu
@@ -11,7 +12,7 @@ const selectPublicCountries = db.prepare(`
   ORDER BY name_ru
 `);
 
-const selectAdminCountries = db.prepare(`
+const selectAdminCountries = db.prepare<[], AdminCountry>(`
   SELECT
     country_id AS countryId,
     name_ru AS nameRu,
@@ -20,7 +21,7 @@ const selectAdminCountries = db.prepare(`
   ORDER BY name_ru
 `);
 
-const selectCountryById = db.prepare(`
+const selectCountryById = db.prepare<[string], AdminCountry>(`
   SELECT
     country_id AS countryId,
     name_ru AS nameRu,
@@ -29,12 +30,16 @@ const selectCountryById = db.prepare(`
   WHERE country_id = ?
 `);
 
-const insertCountry = db.prepare(`
+const insertCountry = db.prepare<{ countryId: string; nameRu: string }>(`
   INSERT INTO countries (country_id, name_ru, is_active)
   VALUES (@countryId, @nameRu, 1)
 `);
 
-const updateCountry = db.prepare(`
+const updateCountry = db.prepare<{
+  countryId: string;
+  nameRu: string;
+  isActive: number;
+}>(`
   UPDATE countries
   SET
     name_ru = @nameRu,
@@ -42,19 +47,19 @@ const updateCountry = db.prepare(`
   WHERE country_id = @countryId
 `);
 
-export function getCountries() {
+export function getCountries(): Country[] {
   return selectPublicCountries.all();
 }
 
-export function getAdminCountries() {
+export function getAdminCountries(): AdminCountry[] {
   return selectAdminCountries.all();
 }
 
-export function getCountryById(countryId) {
+export function getCountryById(countryId: string): AdminCountry | undefined {
   return selectCountryById.get(countryId);
 }
 
-export function createCountry({ nameRu }) {
+export function createCountry({ nameRu }: { nameRu: string }): AdminCountry | undefined {
   const countryId = randomUUID();
 
   insertCountry.run({ countryId, nameRu });
@@ -62,7 +67,15 @@ export function createCountry({ nameRu }) {
   return getCountryById(countryId);
 }
 
-export function saveCountry({ countryId, nameRu, isActive }) {
+export function saveCountry({
+  countryId,
+  nameRu,
+  isActive
+}: {
+  countryId: string;
+  nameRu: string;
+  isActive: number;
+}): AdminCountry | undefined {
   updateCountry.run({ countryId, nameRu, isActive });
 
   return getCountryById(countryId);

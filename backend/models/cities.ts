@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
 import db from '../db.js';
+import type {
+  AdminCity,
+  City,
+  CityDetails,
+  CityInput,
+  Country
+} from '../types.js';
 
-const selectCities = db.prepare(`
+const selectCities = db.prepare<[], City>(`
   SELECT
     c.city_id AS cityId,
     c.name_ru AS nameRu,
@@ -18,7 +25,7 @@ const selectCities = db.prepare(`
   ORDER BY c.name_ru
 `);
 
-const selectCityById = db.prepare(`
+const selectCityById = db.prepare<[string], CityDetails>(`
   SELECT
     c.city_id AS cityId,
     c.name_ru AS nameRu,
@@ -36,7 +43,7 @@ const selectCityById = db.prepare(`
     AND co.is_active = 1
 `);
 
-const selectCountries = db.prepare(`
+const selectCountries = db.prepare<[], Country>(`
   SELECT
     country_id AS countryId,
     name_ru AS nameRu
@@ -45,7 +52,7 @@ const selectCountries = db.prepare(`
   ORDER BY name_ru
 `);
 
-const selectAdminCities = db.prepare(`
+const selectAdminCities = db.prepare<[], AdminCity>(`
   SELECT
     c.city_id AS cityId,
     c.name_ru AS nameRu,
@@ -61,7 +68,7 @@ const selectAdminCities = db.prepare(`
   ORDER BY c.name_ru
 `);
 
-const selectAdminCityById = db.prepare(`
+const selectAdminCityById = db.prepare<[string], AdminCity>(`
   SELECT
     c.city_id AS cityId,
     c.name_ru AS nameRu,
@@ -77,7 +84,7 @@ const selectAdminCityById = db.prepare(`
   WHERE c.city_id = ?
 `);
 
-const insertCity = db.prepare(`
+const insertCity = db.prepare<CityInput & { cityId: string; isActive: number }>(`
   INSERT INTO cities (
     city_id,
     country_id,
@@ -98,7 +105,7 @@ const insertCity = db.prepare(`
   )
 `);
 
-const updateCity = db.prepare(`
+const updateCity = db.prepare<CityInput & { cityId: string; isActive: number }>(`
   UPDATE cities
   SET
     country_id = @countryId,
@@ -110,23 +117,23 @@ const updateCity = db.prepare(`
   WHERE city_id = @cityId
 `);
 
-export function getCities() {
+export function getCities(): City[] {
   return selectCities.all();
 }
 
-export function getCityById(cityId) {
+export function getCityById(cityId: string): CityDetails | undefined {
   return selectCityById.get(cityId);
 }
 
-export function getCountries() {
+export function getCountries(): Country[] {
   return selectCountries.all();
 }
 
-export function getAdminCities() {
+export function getAdminCities(): AdminCity[] {
   return selectAdminCities.all();
 }
 
-export function getAdminCityById(cityId) {
+export function getAdminCityById(cityId: string): AdminCity | undefined {
   return selectAdminCityById.get(cityId);
 }
 
@@ -136,7 +143,7 @@ export function createCity({
   description,
   latitude,
   longitude
-}) {
+}: CityInput): AdminCity | undefined {
   const cityId = randomUUID();
 
   insertCity.run({
@@ -160,7 +167,7 @@ export function saveCity({
   latitude,
   longitude,
   isActive
-}) {
+}: CityInput & { cityId: string; isActive: number }): AdminCity | undefined {
   updateCity.run({
     cityId,
     countryId,

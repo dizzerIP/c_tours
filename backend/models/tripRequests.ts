@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import db from '../db.js';
+import type { NewTripRequest, TripRequest } from '../types.js';
 
 const columns = `
   request_id AS requestId,
@@ -20,22 +21,22 @@ const columns = `
   created_at AS createdAt
 `;
 
-const selectById = db.prepare(`
+const selectById = db.prepare<[string], TripRequest>(`
   SELECT ${columns} FROM trip_requests WHERE request_id = ?
 `);
 
-const selectByUser = db.prepare(`
+const selectByUser = db.prepare<[string], TripRequest>(`
   SELECT ${columns} FROM trip_requests
   WHERE user_id = ?
   ORDER BY created_at DESC
 `);
 
-const selectAll = db.prepare(`
+const selectAll = db.prepare<[], TripRequest>(`
   SELECT ${columns} FROM trip_requests
   ORDER BY created_at DESC
 `);
 
-const insertRequest = db.prepare(`
+const insertRequest = db.prepare<NewTripRequest & { requestId: string; createdAt: number }>(`
   INSERT INTO trip_requests (
     request_id, user_id, country_id, tier, travelers,
     start_date, end_date, total, per_person, snapshot,
@@ -48,27 +49,27 @@ const insertRequest = db.prepare(`
   )
 `);
 
-const updateStatus = db.prepare(`
+const updateStatus = db.prepare<[string, string]>(`
   UPDATE trip_requests SET status = ? WHERE request_id = ?
 `);
 
-const deleteRequestStatement = db.prepare(`
+const deleteRequestStatement = db.prepare<[string]>(`
   DELETE FROM trip_requests WHERE request_id = ?
 `);
 
-export function getTripRequestById(requestId) {
+export function getTripRequestById(requestId: string): TripRequest | undefined {
   return selectById.get(requestId);
 }
 
-export function getTripRequestsByUser(userId) {
+export function getTripRequestsByUser(userId: string): TripRequest[] {
   return selectByUser.all(userId);
 }
 
-export function getAllTripRequests() {
+export function getAllTripRequests(): TripRequest[] {
   return selectAll.all();
 }
 
-export function createTripRequest(data) {
+export function createTripRequest(data: NewTripRequest): TripRequest | undefined {
   const requestId = randomUUID();
 
   insertRequest.run({
@@ -80,12 +81,15 @@ export function createTripRequest(data) {
   return getTripRequestById(requestId);
 }
 
-export function setTripRequestStatus(requestId, status) {
+export function setTripRequestStatus(
+  requestId: string,
+  status: string
+): TripRequest | undefined {
   updateStatus.run(status, requestId);
 
   return getTripRequestById(requestId);
 }
 
-export function deleteTripRequest(requestId) {
+export function deleteTripRequest(requestId: string): void {
   deleteRequestStatement.run(requestId);
 }

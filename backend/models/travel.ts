@@ -1,6 +1,13 @@
 import db from '../db.js';
+import type {
+  ActiveCity,
+  Carrier,
+  Hotel,
+  TravelEvent,
+  TravelPackage
+} from '../types.js';
 
-const selectEvents = db.prepare(`
+const selectEvents = db.prepare<[], TravelEvent>(`
   SELECT
     e.event_id AS eventId,
     e.title,
@@ -26,7 +33,7 @@ const selectEvents = db.prepare(`
   ORDER BY e.is_permanent, e.starts_at, e.title
 `);
 
-const selectCities = db.prepare(`
+const selectCities = db.prepare<[], ActiveCity>(`
   SELECT
     c.city_id AS cityId,
     c.name_ru AS nameRu,
@@ -38,7 +45,7 @@ const selectCities = db.prepare(`
   ORDER BY co.name_ru, c.name_ru
 `);
 
-const selectHotels = db.prepare(`
+const selectHotels = db.prepare<[], Hotel>(`
   SELECT
     hotel_id AS hotelId,
     city_id AS cityId,
@@ -51,7 +58,7 @@ const selectHotels = db.prepare(`
   ORDER BY stars, price_per_night
 `);
 
-const selectCarriers = db.prepare(`
+const selectCarriers = db.prepare<[], Carrier>(`
   SELECT
     carrier_id AS carrierId,
     country_id AS countryId,
@@ -65,7 +72,7 @@ const selectCarriers = db.prepare(`
   ORDER BY price
 `);
 
-const selectPackages = db.prepare(`
+const selectPackages = db.prepare<[], TravelPackage>(`
   SELECT
     p.package_id AS packageId,
     p.title,
@@ -85,8 +92,8 @@ const selectPackages = db.prepare(`
   ORDER BY p.discount_percent DESC, p.title
 `);
 
-export const getEvents = () => selectEvents.all();
-export const getActiveCities = () => selectCities.all();
-export const getHotels = () => selectHotels.all();
-export const getCarriers = () => selectCarriers.all();
-export const getPackages = () => selectPackages.all();
+export const getEvents = (): TravelEvent[] => selectEvents.all();
+export const getActiveCities = (): ActiveCity[] => selectCities.all();
+export const getHotels = (): Hotel[] => selectHotels.all();
+export const getCarriers = (): Carrier[] => selectCarriers.all();
+export const getPackages = (): TravelPackage[] => selectPackages.all();
