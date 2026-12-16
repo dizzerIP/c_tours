@@ -16,6 +16,9 @@ vi.mock('../../src/api/trips', () => ({ createTripRequest: vi.fn() }));
 
 vi.mock('../../src/store/useAuth', () => ({ useAuth: vi.fn() }));
 
+vi.mock('../../src/components/Select', () => import('../helpers/stubSelect'));
+vi.mock('../../src/components/DatePicker', () => import('../helpers/stubDatePicker'));
+
 vi.mock('../../src/components/DetailsDialog', async () => {
   const { createElement } = await import('react');
 
