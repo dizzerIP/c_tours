@@ -1,10 +1,9 @@
 import { Router } from 'express';
-
-import authCheck from '../middleware/authCheck.js';
-import requireAdmin from '../middleware/requireAdmin.js';
+import type { Request } from 'express';
 
 import { BadRequestError, NotFoundError } from '../errors.js';
-
+import authCheck from '../middleware/authCheck.js';
+import requireAdmin from '../middleware/requireAdmin.js';
 import {
   deleteUserWithData,
   getAdminUserById,
@@ -12,6 +11,7 @@ import {
   setUserRole,
   setUserStatus
 } from '../models/adminUsers.js';
+import type { User } from '../types.js';
 
 const router = Router();
 
@@ -20,8 +20,8 @@ router.use(authCheck, requireAdmin);
 const ROLES = ['user', 'manager', 'admin'];
 const STATUSES = ['active', 'blocked'];
 
-function getTarget(req) {
-  const user = getAdminUserById(req.params.userId);
+function getTarget(req: Request) {
+  const user = getAdminUserById(req.params.userId as string);
 
   if (!user) {
     throw new NotFoundError('Аккаунт не найден.');
@@ -30,14 +30,14 @@ function getTarget(req) {
   return user;
 }
 
-function forbidSelf(req, action) {
-  if (String(req.user.userId) === req.params.userId) {
+function forbidSelf(req: Request, action: string): void {
+  if (String((req.user as User).userId) === req.params.userId) {
     throw new BadRequestError(`Нельзя ${action} собственный аккаунт.`);
   }
 }
 
 router.get('/', (_req, res) => {
-  return res.json({ data: listAdminUsers() });
+  res.json({ data: listAdminUsers() });
 });
 
 router.patch('/:userId/role', (req, res) => {
@@ -51,7 +51,7 @@ router.patch('/:userId/role', (req, res) => {
     throw new BadRequestError('Недопустимая роль.');
   }
 
-  return res.json({ data: setUserRole(user.userId, role) });
+  res.json({ data: setUserRole(user.userId, role) });
 });
 
 router.patch('/:userId/status', (req, res) => {
@@ -69,7 +69,7 @@ router.patch('/:userId/status', (req, res) => {
     throw new BadRequestError('Аккаунт помечен как удалённый.');
   }
 
-  return res.json({ data: setUserStatus(user.userId, status) });
+  res.json({ data: setUserStatus(user.userId, status) });
 });
 
 router.delete('/:userId', (req, res) => {
@@ -80,7 +80,9 @@ router.delete('/:userId', (req, res) => {
   try {
     deleteUserWithData(user.userId);
   } catch (deleteError) {
-    if (String(deleteError.code).startsWith('SQLITE_CONSTRAINT')) {
+    const dbError = deleteError as { code?: unknown };
+
+    if (String(dbError.code).startsWith('SQLITE_CONSTRAINT')) {
       throw new BadRequestError(
         'Аккаунт нельзя удалить: есть связанные данные.'
       );
@@ -89,7 +91,7 @@ router.delete('/:userId', (req, res) => {
     throw deleteError;
   }
 
-  return res.json({ data: { userId: user.userId, deleted: true } });
+  res.json({ data: { userId: user.userId, deleted: true } });
 });
 
 export default router;

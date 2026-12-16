@@ -1,15 +1,15 @@
 import { Router } from 'express';
+import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
 import db from '../db.js';
-
 import {
   requestOtp,
   requestRegistrationOtp,
   registerUser,
   verifyOtp
 } from '../services/auth.js';
-
+import type { Failure } from '../services/auth.js';
 import {
   startSession,
   restoreSession,
@@ -21,7 +21,7 @@ const router = Router();
 
 const COOKIE_NAME = 'ctours_refresh';
 
-const cookieOptions = {
+const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: false,
   sameSite: 'strict',
@@ -29,7 +29,7 @@ const cookieOptions = {
 };
 
 // Разрешаем локальный frontend и адрес настольного приложения.
-const allowedOrigins = new Set([
+const allowedOrigins = new Set<string>([
   'http://localhost:5173',
   'http://127.0.0.1:5173'
 ]);
@@ -38,27 +38,32 @@ if (process.env.APP_ORIGIN) {
   allowedOrigins.add(process.env.APP_ORIGIN);
 }
 
-function checkBrowserOrigin(req, res, next) {
+function checkBrowserOrigin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
   const origin = req.get('origin');
 
   if (!origin || !allowedOrigins.has(origin)) {
-    return res.status(403).json({
+    res.status(403).json({
       error: {
         code: 'ORIGIN_NOT_ALLOWED',
         message: 'Запрос разрешён только из интерфейса c.tours.'
       }
     });
+    return;
   }
 
-  return next();
+  next();
 }
 
-function clearRefreshCookie(res) {
+function clearRefreshCookie(res: Response): void {
   res.clearCookie(COOKIE_NAME, cookieOptions);
 }
 
-function sendError(res, error) {
-  return res.status(error.status).json({
+function sendError(res: Response, error: Failure['error']): void {
+  res.status(error.status).json({
     error: {
       code: error.code,
       message: error.message
@@ -100,10 +105,10 @@ const sessionLimiter = rateLimit({
 });
 
 // Проверка OTP и создание сессии выполняются согласованно.
-const loginTransaction = db.transaction((phone, code) => {
+const loginTransaction = db.transaction((phone: unknown, code: unknown) => {
   const result = verifyOtp(phone, code);
 
-  if (result.error) {
+  if ('error' in result) {
     return result;
   }
 
@@ -112,15 +117,17 @@ const loginTransaction = db.transaction((phone, code) => {
 
 // Регистрация: проверка кода, создание пользователя и сессии
 // выполняются одной транзакцией.
-const registerTransaction = db.transaction((payload) => {
-  const result = registerUser(payload);
+const registerTransaction = db.transaction(
+  (payload: Parameters<typeof registerUser>[0]) => {
+    const result = registerUser(payload);
 
-  if (result.error) {
-    return result;
+    if ('error' in result) {
+      return result;
+    }
+
+    return startSession(result.data.user.userId);
   }
-
-  return startSession(result.data.user.userId);
-});
+);
 
 // Не разрешаем кешировать ответы авторизации.
 router.use((_req, res, next) => {
@@ -128,7 +135,7 @@ router.use((_req, res, next) => {
   next();
 });
 
-function setRefreshCookie(res, token) {
+function setRefreshCookie(res: Response, token: string): void {
   res.cookie(COOKIE_NAME, token, {
     ...cookieOptions,
     maxAge: REFRESH_TTL_MS
@@ -138,11 +145,12 @@ function setRefreshCookie(res, token) {
 router.post('/otp/send', sendLimiter, (req, res) => {
   const result = requestOtp(req.body?.phone);
 
-  if (result.error) {
-    return sendError(res, result.error);
+  if ('error' in result) {
+    sendError(res, result.error);
+    return;
   }
 
-  return res.status(202).json({
+  res.status(202).json({
     data: result.data
   });
 });
@@ -157,8 +165,9 @@ router.post(
       req.body?.code
     );
 
-    if (result.error) {
-      return sendError(res, result.error);
+    if ('error' in result) {
+      sendError(res, result.error);
+      return;
     }
 
     // Повторный вход в этом браузере отзывает предыдущую
@@ -167,7 +176,7 @@ router.post(
 
     setRefreshCookie(res, result.refreshToken);
 
-    return res.json({
+    res.json({
       data: result.data
     });
   }
@@ -176,11 +185,12 @@ router.post(
 router.post('/register/send', sendLimiter, (req, res) => {
   const result = requestRegistrationOtp(req.body?.phone);
 
-  if (result.error) {
-    return sendError(res, result.error);
+  if ('error' in result) {
+    sendError(res, result.error);
+    return;
   }
 
-  return res.status(202).json({
+  res.status(202).json({
     data: result.data
   });
 });
@@ -198,15 +208,16 @@ router.post(
       consent: req.body?.consent
     });
 
-    if (result.error) {
-      return sendError(res, result.error);
+    if ('error' in result) {
+      sendError(res, result.error);
+      return;
     }
 
     endSession(req.cookies?.[COOKIE_NAME]);
 
     setRefreshCookie(res, result.refreshToken);
 
-    return res.json({
+    res.json({
       data: result.data
     });
   }
@@ -224,15 +235,16 @@ router.post(
     if (!result) {
       clearRefreshCookie(res);
 
-      return res.status(401).json({
+      res.status(401).json({
         error: {
           code: 'SESSION_EXPIRED',
           message: 'Сессия завершена. Войдите повторно.'
         }
       });
+      return;
     }
 
-    return res.json({
+    res.json({
       data: result.data
     });
   }
@@ -242,7 +254,7 @@ router.post('/logout', checkBrowserOrigin, (req, res) => {
   endSession(req.cookies?.[COOKIE_NAME]);
   clearRefreshCookie(res);
 
-  return res.json({
+  res.json({
     data: {
       message: 'Вы вышли из аккаунта.'
     }

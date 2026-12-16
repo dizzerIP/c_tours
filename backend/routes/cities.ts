@@ -1,13 +1,8 @@
 import { Router } from 'express';
 
+import { BadRequestError, NotFoundError } from '../errors.js';
 import authCheck from '../middleware/authCheck.js';
 import requireAdmin from '../middleware/requireAdmin.js';
-
-import {
-  BadRequestError,
-  NotFoundError
-} from '../errors.js';
-
 import {
   getCities,
   getCityById,
@@ -23,7 +18,15 @@ const router = Router();
 const NAME_MAX_LENGTH = 120;
 const DESCRIPTION_MAX_LENGTH = 2000;
 
-function normalizeText(value) {
+interface CityBody {
+  nameRu?: unknown;
+  description?: unknown;
+  countryId?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
+}
+
+function normalizeText(value: unknown): string {
   if (typeof value !== 'string') {
     return '';
   }
@@ -31,7 +34,7 @@ function normalizeText(value) {
   return value.trim().replace(/\s+/g, ' ');
 }
 
-function normalizeDescription(value) {
+function normalizeDescription(value: unknown): string {
   if (typeof value !== 'string') {
     return '';
   }
@@ -39,7 +42,7 @@ function normalizeDescription(value) {
   return value.trim();
 }
 
-function parseCoordinate(value) {
+function parseCoordinate(value: unknown): number | null {
   if (value === null || value === undefined || value === '') {
     return null;
   }
@@ -53,7 +56,7 @@ function parseCoordinate(value) {
   return number;
 }
 
-function validateCityPayload(body = {}) {
+function validateCityPayload(body: CityBody = {}) {
   const nameRu = normalizeText(body.nameRu);
   const description = normalizeDescription(body.description);
   const countryId = normalizeText(body.countryId);
@@ -99,7 +102,7 @@ function validateCityPayload(body = {}) {
 }
 
 router.get('/admin', authCheck, requireAdmin, (_req, res) => {
-  return res.json({
+  res.json({
     data: {
       cities: getAdminCities(),
       countries: getCountries()
@@ -111,13 +114,13 @@ router.post('/admin', authCheck, requireAdmin, (req, res) => {
   const data = validateCityPayload(req.body);
   const city = createCity(data);
 
-  return res.status(201).json({
+  res.status(201).json({
     data: city
   });
 });
 
 router.patch('/admin/:id', authCheck, requireAdmin, (req, res) => {
-  const cityId = req.params.id;
+  const cityId = req.params.id as string;
 
   if (!getAdminCityById(cityId)) {
     throw new NotFoundError('Город не найден.');
@@ -132,13 +135,13 @@ router.patch('/admin/:id', authCheck, requireAdmin, (req, res) => {
     isActive
   });
 
-  return res.json({
+  res.json({
     data: city
   });
 });
 
 router.get('/', (_req, res) => {
-  return res.json({
+  res.json({
     data: getCities()
   });
 });
@@ -150,7 +153,7 @@ router.get('/:id', (req, res) => {
     throw new NotFoundError('Город не найден.');
   }
 
-  return res.json({
+  res.json({
     data: city
   });
 });

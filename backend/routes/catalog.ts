@@ -1,16 +1,9 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
+import { BadRequestError, NotFoundError } from '../errors.js';
 import authCheck from '../middleware/authCheck.js';
 import requireAdmin from '../middleware/requireAdmin.js';
-
-import { BadRequestError, NotFoundError } from '../errors.js';
-
-import { ENTITIES, getRow } from '../services/adminTravel.js';
-import { isValidDate } from '../services/tripDates.js';
-
-import { createTripRequest } from '../models/tripRequests.js';
-
 import {
   addReview,
   getReviewById,
@@ -20,6 +13,10 @@ import {
   listReviews,
   removeReview
 } from '../models/reviews.js';
+import { createTripRequest } from '../models/tripRequests.js';
+import { ENTITIES, getRow } from '../services/adminTravel.js';
+import { isValidDate } from '../services/tripDates.js';
+import type { ReviewTarget, User } from '../types.js';
 
 const router = Router();
 
@@ -28,7 +25,21 @@ const TYPE_TO_ENTITY = {
   hotel: 'hotels',
   carrier: 'carriers',
   event: 'events'
-};
+} as const;
+
+type TargetType = keyof typeof TYPE_TO_ENTITY;
+
+interface PackageRow {
+  id: string;
+  title: string;
+  countryId: string;
+  countryName: string;
+  days: number;
+  price: number;
+  discountPercent: number;
+  season: string | null;
+  transport: string | null;
+}
 
 const NAME_PATTERN = /^\p{L}[\p{L}\s'’.-]*$/u;
 const PHONE_PATTERN = /^\+7\d{10}$/;
@@ -47,8 +58,11 @@ const reviewLimiter = rateLimit({
   }
 });
 
-function loadTarget(type, id) {
-  if (typeof type !== 'string' || !Object.hasOwn(TYPE_TO_ENTITY, type)) {
+function loadTarget(type: unknown, id: unknown) {
+  if (
+    typeof type !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(TYPE_TO_ENTITY, type)
+  ) {
     throw new NotFoundError('Раздел не найден.');
   }
 
@@ -56,7 +70,7 @@ function loadTarget(type, id) {
     throw new NotFoundError('Не найдено.');
   }
 
-  const item = getRow(ENTITIES[TYPE_TO_ENTITY[type]], id);
+  const item = getRow(ENTITIES[TYPE_TO_ENTITY[type as TargetType]], id);
 
   if (!item || !item.isActive) {
     throw new NotFoundError('Не найдено.');
@@ -65,15 +79,15 @@ function loadTarget(type, id) {
   return item;
 }
 
-function firstName(fullName) {
+function firstName(fullName: unknown): string {
   if (typeof fullName === 'string' && fullName.trim()) {
-    return fullName.trim().split(/\s+/)[0].slice(0, 40);
+    return (fullName.trim().split(/\s+/)[0] ?? '').slice(0, 40);
   }
 
   return 'Гость';
 }
 
-function addDays(dateText, days) {
+function addDays(dateText: string, days: number): string {
   const date = new Date(`${dateText}T00:00:00Z`);
 
   date.setUTCDate(date.getUTCDate() + days);
@@ -81,8 +95,12 @@ function addDays(dateText, days) {
   return date.toISOString().slice(0, 10);
 }
 
-function parseContact(value) {
-  const contact = value && typeof value === 'object' ? value : {};
+function parseContact(value: unknown) {
+  const contact = (value && typeof value === 'object' ? value : {}) as {
+    name?: unknown;
+    phone?: unknown;
+    comment?: unknown;
+  };
 
   const name =
     typeof contact.name === 'string'
@@ -121,15 +139,16 @@ router.get('/details/:type/:id', (req, res) => {
 
   const item = loadTarget(type, id);
 
-  const photos = [item.imageUrl, ...listPhotos(type, id)].filter(Boolean);
+  const target = type as ReviewTarget;
+  const photos = [item.imageUrl, ...listPhotos(target, id)].filter(Boolean);
 
-  return res.json({
+  res.json({
     data: {
       type,
       item,
       photos,
-      stats: getReviewStats(type, id),
-      reviews: listReviews(type, id)
+      stats: getReviewStats(target, id),
+      reviews: listReviews(target, id)
     }
   });
 });
@@ -137,7 +156,8 @@ router.get('/details/:type/:id', (req, res) => {
 /* ---------- Отзывы ---------- */
 
 router.post('/reviews', authCheck, reviewLimiter, (req, res) => {
-  const type = req.body?.type;
+  const user = req.user as User;
+  const type = req.body?.type as ReviewTarget;
   const id = typeof req.body?.id === 'string' ? req.body.id : '';
 
   loadTarget(type, id);
@@ -161,7 +181,7 @@ router.post('/reviews', authCheck, reviewLimiter, (req, res) => {
     throw new BadRequestError('Отзыв содержит недопустимые символы.');
   }
 
-  const userId = String(req.user.userId);
+  const userId = String(user.userId);
 
   if (hasUserReview(userId, type, id)) {
     throw new BadRequestError('Вы уже оставили отзыв на этот вариант.');
@@ -171,12 +191,12 @@ router.post('/reviews', authCheck, reviewLimiter, (req, res) => {
     type,
     id,
     userId,
-    authorName: firstName(req.user.fullName),
+    authorName: firstName(user.fullName),
     rating,
     body: text
   });
 
-  return res.status(201).json({
+  res.status(201).json({
     data: {
       stats: getReviewStats(type, id),
       reviews: listReviews(type, id)
@@ -185,7 +205,7 @@ router.post('/reviews', authCheck, reviewLimiter, (req, res) => {
 });
 
 router.delete('/reviews/:reviewId', authCheck, requireAdmin, (req, res) => {
-  const review = getReviewById(req.params.reviewId);
+  const review = getReviewById(req.params.reviewId as string);
 
   if (!review) {
     throw new NotFoundError('Отзыв не найден.');
@@ -193,13 +213,18 @@ router.delete('/reviews/:reviewId', authCheck, requireAdmin, (req, res) => {
 
   removeReview(review.reviewId);
 
-  return res.json({ data: { reviewId: review.reviewId, deleted: true } });
+  res.json({ data: { reviewId: review.reviewId, deleted: true } });
 });
 
 /* ---------- Заявка на готовый тур ---------- */
 
 router.post('/packages/:packageId/request', authCheck, (req, res) => {
-  const pkg = loadTarget('package', req.params.packageId);
+  const user = req.user as User;
+
+  const pkg = loadTarget(
+    'package',
+    req.params.packageId
+  ) as unknown as PackageRow;
 
   const startDate = req.body?.startDate;
 
@@ -228,7 +253,7 @@ router.post('/packages/:packageId/request', authCheck, (req, res) => {
   const total = perPerson * travelers;
 
   const request = createTripRequest({
-    userId: String(req.user.userId),
+    userId: String(user.userId),
     countryId: String(pkg.countryId),
     tier: 'standard',
     travelers,
@@ -259,8 +284,8 @@ router.post('/packages/:packageId/request', authCheck, (req, res) => {
     comment: contact.comment
   });
 
-  return res.status(201).json({
-    data: { requestId: request.requestId, total }
+  res.status(201).json({
+    data: { requestId: request!.requestId, total }
   });
 });
 

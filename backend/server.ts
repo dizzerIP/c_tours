@@ -18,7 +18,7 @@ const server = app.listen(port, host, () => {
   );
 });
 
-server.on('error', (error) => {
+server.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EADDRINUSE') {
     console.error(
       `Порт ${port} уже занят. Остановите другой сервер или измените PORT в .env.`

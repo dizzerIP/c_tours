@@ -1,23 +1,23 @@
+import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
-import cookieParser from 'cookie-parser';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import healthRoutes from './routes/health.js';
-import citiesRoutes from './routes/cities.js';
 import errorHandler from './middleware/errorHandler.js';
-import authRoutes from './routes/auth.js';
-import usersRoutes from './routes/users.js';
-import countriesRoutes from './routes/countries.js';
-import travelRoutes from './routes/travel.js';
-import tripsRoutes from './routes/trips.js';
 import adminTravelRoutes from './routes/adminTravel.js';
 import adminUsersRouter from './routes/adminUsers.js';
+import authRoutes from './routes/auth.js';
 import catalogRouter from './routes/catalog.js';
+import citiesRoutes from './routes/cities.js';
+import countriesRoutes from './routes/countries.js';
+import healthRoutes from './routes/health.js';
+import travelRoutes from './routes/travel.js';
+import tripsRoutes from './routes/trips.js';
+import usersRoutes from './routes/users.js';
 
 dotenv.config({
   path: fileURLToPath(new URL('./.env', import.meta.url))

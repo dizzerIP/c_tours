@@ -37,9 +37,9 @@ try {
       'RU'
     );
 
-    const country = findCountry.get('RU');
+    const country = findCountry.get('RU') as { country_id: string };
 
-    const cities = [
+    const cities: Array<[string, string?]> = [
       ['Новосибирск'],
       ['Москва'],
       ['Казань']
@@ -50,14 +50,14 @@ try {
         randomUUID(),
         country.country_id,
         name,
-        description
+        description ?? null
       );
     }
   });
 
   seed();
 } catch (error) {
-  console.error('Ошибка заполнения базы:', error.message);
+  console.error('Ошибка заполнения базы:', (error as Error).message);
   process.exitCode = 1;
 } finally {
   db.close();

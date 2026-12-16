@@ -63,7 +63,7 @@ try {
 
   console.log('Миграции завершены.');
 } catch (error) {
-  console.error('Ошибка миграции:', error.message);
+  console.error('Ошибка миграции:', (error as Error).message);
   process.exitCode = 1;
 } finally {
   db.close();
