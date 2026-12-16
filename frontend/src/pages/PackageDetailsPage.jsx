@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+
 import BookingDialog from '../components/BookingDialog';
+import DatePicker from '../components/DatePicker';
 import Gallery from '../components/Gallery';
 import ReviewsBlock from '../components/ReviewsBlock';
+
 
 import { getDetails, requestPackage } from '../api/catalog';
 import { useAuth } from '../store/useAuth';
 import { addDays, formatDate } from '../utils/dates';
 import { formatPrice } from '../utils/format';
+
 
 function splitDescription(text) {
   const paragraphs = (text || '')
@@ -16,18 +20,23 @@ function splitDescription(text) {
     .map((line) => line.trim())
     .filter(Boolean);
 
+
   if (paragraphs.length > 1) {
     return { lead: paragraphs[0], rest: paragraphs.slice(1) };
   }
 
+
   const sentences = (paragraphs[0] || '').split(/(?<=[.!?])\s+/);
+
 
   if (sentences.length > 2) {
     return { lead: sentences[0], rest: [sentences.slice(1).join(' ')] };
   }
 
+
   return { lead: paragraphs[0] || '', rest: [] };
 }
+
 
 function Card({ title, subtitle, children }) {
   return (
@@ -35,25 +44,32 @@ function Card({ title, subtitle, children }) {
       <header className="ct-pkg-card-head">
         <h2>{title}</h2>
 
+
         {subtitle && <p>{subtitle}</p>}
       </header>
+
 
       {children}
     </section>
   );
 }
 
+
 export default function PackageDetailsPage() {
   const { packageId } = useParams();
   const navigate = useNavigate();
 
+
   const { accessToken, isAuthenticated, user } = useAuth();
+
 
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
 
+
   const [startDate, setStartDate] = useState('');
   const [travelers, setTravelers] = useState(2);
+
 
   const [pageError, setPageError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -61,7 +77,9 @@ export default function PackageDetailsPage() {
   const [bookingError, setBookingError] = useState('');
   const [done, setDone] = useState(false);
 
+
   const today = new Date().toLocaleDateString('sv-SE');
+
 
   const load = useCallback(async () => {
     try {
@@ -72,9 +90,11 @@ export default function PackageDetailsPage() {
     }
   }, [packageId]);
 
+
   useEffect(() => {
     void load();
   }, [load]);
+
 
   function openBooking() {
     if (!isAuthenticated) {
@@ -82,19 +102,23 @@ export default function PackageDetailsPage() {
       return;
     }
 
+
     if (!startDate || startDate < today) {
       setPageError('Выберите дату начала поездки не раньше сегодняшнего дня.');
       return;
     }
+
 
     setPageError('');
     setBookingError('');
     setDialogOpen(true);
   }
 
+
   async function handleSubmit(contact) {
     setIsSaving(true);
     setBookingError('');
+
 
     try {
       await requestPackage({
@@ -105,6 +129,7 @@ export default function PackageDetailsPage() {
         contact
       });
 
+
       setDialogOpen(false);
       setDone(true);
     } catch (requestError) {
@@ -114,6 +139,7 @@ export default function PackageDetailsPage() {
     }
   }
 
+
   if (loadError) {
     return (
       <div className="ct-page">
@@ -121,12 +147,14 @@ export default function PackageDetailsPage() {
           {loadError}
         </p>
 
+
         <Link className="ct-link-arrow" to="/deals">
           ← Все акции
         </Link>
       </div>
     );
   }
+
 
   if (!data) {
     return (
@@ -136,32 +164,40 @@ export default function PackageDetailsPage() {
     );
   }
 
+
   const item = data.item;
   const stats = data.stats;
   const discount = Number(item.discountPercent) || 0;
 
+
   const perPerson = Math.round((item.price * (100 - discount)) / 100);
   const saving = item.price - perPerson;
   const total = perPerson * travelers;
+
 
   const includes = (item.includes || '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 
+
   const programEvents = (item.programEvents || '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 
+
   const { lead, rest } = splitDescription(item.description);
+
 
   const nights = Math.max(item.days - 1, 0);
   const endDate = startDate ? addDays(startDate, nights) : '';
 
+
   const heroStyle = item.imageUrl
     ? { '--ct-hero-image': `url("${item.imageUrl}")` }
     : undefined;
+
 
   const infoRows = [
     ['Страна', item.countryName],
@@ -169,13 +205,16 @@ export default function PackageDetailsPage() {
     ['Сезон', item.season || 'Круглый год']
   ];
 
+
   if (item.carrierName) {
     infoRows.push(['Перевозчик', item.carrierName]);
   }
 
+
   if (item.hotelName) {
     infoRows.push(['Проживание', item.hotelName]);
   }
+
 
   return (
     <div className="ct-page">
@@ -183,10 +222,12 @@ export default function PackageDetailsPage() {
         ← Все акции
       </Link>
 
+
       <header className="ct-pkg-hero" style={heroStyle}>
         <div className="ct-pkg-hero-inner">
           <div className="ct-pkg-badges">
             {item.season && <span className="ct-pkg-badge">{item.season}</span>}
+
 
             {discount > 0 && (
               <span className="ct-pkg-badge ct-pkg-badge-sale">
@@ -195,7 +236,9 @@ export default function PackageDetailsPage() {
             )}
           </div>
 
+
           <h1>{item.title}</h1>
+
 
           <p className="ct-pkg-hero-sub">
             {item.countryName} · {item.days} дн.
@@ -203,29 +246,37 @@ export default function PackageDetailsPage() {
         </div>
       </header>
 
+
       <div className="ct-pkg-layout">
         <div className="ct-pkg-main">
           <div className="ct-pkg-tiles">
             <div className="ct-pkg-tile">
               <span>Длительность</span>
 
+
               <strong>{item.days} дн.</strong>
             </div>
+
 
             <div className="ct-pkg-tile">
               <span>Сезон</span>
 
+
               <strong>{item.season || 'Круглый год'}</strong>
             </div>
+
 
             <div className="ct-pkg-tile">
               <span>Страна</span>
 
+
               <strong>{item.countryName}</strong>
             </div>
 
+
             <div className="ct-pkg-tile">
               <span>Рейтинг</span>
+
 
               <strong>
                 {stats.count > 0 ? `${stats.average} / 5` : 'Новый'}
@@ -233,9 +284,11 @@ export default function PackageDetailsPage() {
             </div>
           </div>
 
+
           {item.description && (
             <Card title="О туре">
               <p className="ct-pkg-lead">{lead}</p>
+
 
               {rest.map((paragraph) => (
                 <p key={paragraph} className="ct-pkg-text">
@@ -244,6 +297,7 @@ export default function PackageDetailsPage() {
               ))}
             </Card>
           )}
+
 
           {includes.length > 0 && (
             <Card
@@ -255,6 +309,7 @@ export default function PackageDetailsPage() {
                   <li key={line}>
                     <span className="ct-pkg-tick" aria-hidden="true" />
 
+
                     {line}
                   </li>
                 ))}
@@ -262,19 +317,23 @@ export default function PackageDetailsPage() {
             </Card>
           )}
 
+
           <Card title="Параметры тура">
             <dl className="ct-pkg-info">
               {infoRows.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
 
+
                   <dd>{value}</dd>
                 </div>
               ))}
 
+
               {programEvents.length > 0 && (
                 <div>
                   <dt>Мероприятия</dt>
+
 
                   <dd>
                     <ul className="ct-pkg-info-list">
@@ -288,11 +347,13 @@ export default function PackageDetailsPage() {
             </dl>
           </Card>
 
+
           {data.photos.length > 1 && (
             <Card title="Фотографии">
               <Gallery photos={data.photos} alt={item.title} />
             </Card>
           )}
+
 
           <Card title="Отзывы путешественников">
             <ReviewsBlock
@@ -306,17 +367,21 @@ export default function PackageDetailsPage() {
           </Card>
         </div>
 
+
         <aside className="ct-pkg-booking" aria-label="Оформление заявки">
           <div className="ct-pkg-price">
             <span className="ct-pkg-price-label">Цена на человека</span>
 
+
             <div className="ct-pkg-price-top">
               <span className="ct-pkg-price-main">{formatPrice(perPerson)}</span>
+
 
               {discount > 0 && (
                 <span className="ct-price-old">{formatPrice(item.price)}</span>
               )}
             </div>
+
 
             {discount > 0 && (
               <span className="ct-pkg-saving">
@@ -325,15 +390,18 @@ export default function PackageDetailsPage() {
             )}
           </div>
 
+
           {done ? (
             <div className="ct-pkg-done">
               <p className="ct-alert ct-alert-success" role="status">
                 Заявка отправлена. Менеджер свяжется с вами для подтверждения.
               </p>
 
+
               <Link className="ct-btn" to="/profile">
                 Мои заявки
               </Link>
+
 
               <button
                 className="ct-link-btn"
@@ -348,14 +416,15 @@ export default function PackageDetailsPage() {
               <div className="ct-field">
                 <label htmlFor="package-date">Дата начала поездки</label>
 
-                <input
+
+                <DatePicker
                   id="package-date"
-                  className="ct-input"
-                  type="date"
                   min={today}
                   value={startDate}
-                  onChange={(event) => setStartDate(event.target.value)}
+                  onChange={setStartDate}
+                  placeholder="Выберите дату"
                 />
+
 
                 {endDate && (
                   <span className="ct-date-line">
@@ -364,8 +433,10 @@ export default function PackageDetailsPage() {
                 )}
               </div>
 
+
               <div className="ct-field">
                 <span>Путешественников</span>
+
 
                 <div className="ct-stepper">
                   <button
@@ -379,7 +450,9 @@ export default function PackageDetailsPage() {
                     −
                   </button>
 
+
                   <span>{travelers}</span>
+
 
                   <button
                     type="button"
@@ -394,17 +467,21 @@ export default function PackageDetailsPage() {
                 </div>
               </div>
 
+
               <div className="ct-pkg-total">
                 <span>Итого за {travelers} чел.</span>
 
+
                 <strong>{formatPrice(total)}</strong>
               </div>
+
 
               {pageError && (
                 <p className="ct-alert" role="alert">
                   {pageError}
                 </p>
               )}
+
 
               <button className="ct-btn" type="button" onClick={openBooking}>
                 {isAuthenticated ? 'Оставить заявку' : 'Войти и оставить заявку'}
@@ -413,6 +490,7 @@ export default function PackageDetailsPage() {
           )}
         </aside>
       </div>
+
 
       {dialogOpen && (
         <BookingDialog

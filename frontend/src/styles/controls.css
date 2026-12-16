@@ -1,0 +1,323 @@
+/* Поля выбора и даты в стиле сайта */
+
+.ct-app select,
+.ct-select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 40px 10px 12px;
+  border: 1px solid #cfc8bb;
+  border-radius: 6px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%230e5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px;
+  color: var(--ct-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ct-app select:hover,
+.ct-select:hover {
+  border-color: #b5ad9d;
+}
+
+.ct-app select:focus,
+.ct-select:focus {
+  border-color: var(--ct-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 85, 99, 0.15);
+}
+
+.ct-app select:disabled,
+.ct-select:disabled {
+  background-color: #f4f1ea;
+  color: var(--ct-muted);
+  cursor: not-allowed;
+}
+
+.ct-app select option,
+.ct-select option {
+  background: #fff;
+  color: var(--ct-ink);
+}
+
+.ct-app input[type='date'] {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #cfc8bb;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ct-ink);
+  font: inherit;
+  accent-color: var(--ct-primary);
+  color-scheme: light;
+  cursor: pointer;
+}
+
+.ct-app input[type='date']:hover {
+  border-color: #b5ad9d;
+}
+
+.ct-app input[type='date']:focus {
+  border-color: var(--ct-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 85, 99, 0.15);
+}
+
+.ct-app input[type='date']:disabled {
+  background: #f4f1ea;
+  color: var(--ct-muted);
+  cursor: not-allowed;
+}
+
+.ct-app input[type='date']::-webkit-calendar-picker-indicator {
+  padding: 4px;
+  border-radius: 4px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.ct-app input[type='date']::-webkit-calendar-picker-indicator:hover {
+  background: rgba(14, 85, 99, 0.08);
+  opacity: 1;
+}
+
+
+/* ---------- Собственные списки и календарь ---------- */
+
+.ct-dd {
+  position: relative;
+  min-width: 0;
+}
+
+.ct-dd-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #cfc8bb;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ct-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ct-dd-trigger:hover {
+  border-color: #b5ad9d;
+}
+
+.ct-dd-trigger:focus-visible,
+.ct-dd-open .ct-dd-trigger {
+  border-color: var(--ct-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 85, 99, 0.15);
+}
+
+.ct-dd-trigger:disabled {
+  background: #f4f1ea;
+  color: var(--ct-muted);
+  cursor: not-allowed;
+}
+
+.ct-dd-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-dd-placeholder {
+  color: #8a979b;
+}
+
+.ct-dd-chevron {
+  flex: none;
+  color: var(--ct-primary);
+  transition: transform 0.15s;
+}
+
+.ct-dd-open .ct-dd-chevron {
+  transform: rotate(180deg);
+}
+
+.ct-cal .ct-dd-open .ct-dd-chevron,
+.ct-cal.ct-dd-open .ct-dd-chevron {
+  transform: none;
+}
+
+.ct-dd-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  max-height: 288px;
+  padding: 6px;
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(19, 38, 44, 0.14);
+  list-style: none;
+}
+
+.ct-dd-option {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 36px 10px 12px;
+  border-radius: 6px;
+  color: var(--ct-ink);
+  cursor: pointer;
+}
+
+.ct-dd-option small {
+  color: var(--ct-muted);
+  font-size: 0.82rem;
+}
+
+.ct-dd-option-active {
+  background: #eef5f6;
+}
+
+.ct-dd-option[aria-selected='true'] {
+  color: var(--ct-primary);
+  font-weight: 600;
+}
+
+.ct-dd-option[aria-selected='true']::after {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--ct-primary);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: translateY(-65%) rotate(45deg);
+}
+
+.ct-dd-empty {
+  padding: 10px 12px;
+  color: var(--ct-muted);
+}
+
+.ct-cal-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(19, 38, 44, 0.14);
+}
+
+.ct-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ct-cal-title {
+  color: var(--ct-ink);
+  font-family: var(--ct-serif);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.ct-cal-nav {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ct-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ct-primary);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ct-cal-nav:hover:not(:disabled) {
+  border-color: var(--ct-primary);
+  background: var(--ct-primary);
+  color: #fff;
+}
+
+.ct-cal-nav:disabled {
+  color: #b9b4a9;
+  cursor: not-allowed;
+}
+
+.ct-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.ct-cal-dow {
+  padding: 6px 0;
+  color: var(--ct-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ct-cal-day {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ct-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.ct-cal-day:hover:not(:disabled) {
+  background: #e3eff1;
+}
+
+.ct-cal-day-today {
+  box-shadow: inset 0 0 0 1px var(--ct-accent);
+}
+
+.ct-cal-day-selected,
+.ct-cal-day-selected:hover:not(:disabled) {
+  background: var(--ct-primary);
+  color: #fff;
+}
+
+.ct-cal-day:disabled {
+  color: #c4bfb3;
+  cursor: not-allowed;
+}
+
+.ct-cal-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ct-line);
+}

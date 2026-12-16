@@ -7,13 +7,23 @@ import {
   getCarriers,
   getPackages
 } from '../models/travel.js';
-
 import { buildQuote } from '../services/tripQuote.js';
+import type { TravelEvent } from '../types.js';
 
 const router = Router();
 
+interface DestinationCountry {
+  countryId: string;
+  nameRu: string;
+  cities: Array<{
+    cityId: string;
+    nameRu: string;
+    events: TravelEvent[];
+  }>;
+}
+
 router.get('/events', (_req, res) => {
-  return res.json({ data: getEvents() });
+  res.json({ data: getEvents() });
 });
 
 router.get('/packages', (_req, res) => {
@@ -26,14 +36,14 @@ router.get('/packages', (_req, res) => {
       Math.round(item.price * (100 - item.discountPercent)) / 100
   }));
 
-  return res.json({ data: packages });
+  res.json({ data: packages });
 });
 
 router.get('/destinations', (_req, res) => {
   const events = getEvents();
   const hotels = getHotels();
   const carriers = getCarriers();
-  const countries = new Map();
+  const countries = new Map<string, DestinationCountry>();
 
   getActiveCities().forEach((city) => {
     const hasHotels = hotels.some((hotel) => hotel.cityId === city.cityId);
@@ -53,18 +63,18 @@ router.get('/destinations', (_req, res) => {
       });
     }
 
-    countries.get(city.countryId).cities.push({
+    countries.get(city.countryId)!.cities.push({
       cityId: city.cityId,
       nameRu: city.nameRu,
       events: events.filter((event) => event.cityId === city.cityId)
     });
   });
 
-  return res.json({ data: Array.from(countries.values()) });
+  res.json({ data: Array.from(countries.values()) });
 });
 
 router.post('/quote', (req, res) => {
-  return res.json({ data: buildQuote(req.body) });
+  res.json({ data: buildQuote(req.body) });
 });
 
 export default router;

@@ -18,7 +18,7 @@ export const templatePath = path.join(
 );
 
 const steps = [
-  'database/migrate.js',
+  'database/migrate.ts',
   'scripts/create-travel-tables.js',
   'scripts/create-booking-tables.js',
   'scripts/create-review-tables.js',

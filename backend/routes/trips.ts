@@ -1,15 +1,9 @@
 import { Router } from 'express';
+import type { Request } from 'express';
 
+import { BadRequestError, NotFoundError } from '../errors.js';
 import authCheck from '../middleware/authCheck.js';
 import requireAdmin from '../middleware/requireAdmin.js';
-
-import {
-  BadRequestError,
-  NotFoundError
-} from '../errors.js';
-
-import { buildQuote } from '../services/tripQuote.js';
-
 import {
   createTripRequest,
   deleteTripRequest,
@@ -18,6 +12,8 @@ import {
   getTripRequestsByUser,
   setTripRequestStatus
 } from '../models/tripRequests.js';
+import { buildQuote } from '../services/tripQuote.js';
+import type { TripRequest } from '../types.js';
 
 const router = Router();
 
@@ -27,8 +23,11 @@ const NAME_PATTERN = /^\p{L}[\p{L}\s'’.-]*$/u;
 const PHONE_PATTERN = /^\+7\d{10}$/;
 const COMMENT_FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F<>]/;
 
-function getUserId(req) {
-  const source = req.user ?? req.auth ?? {};
+function getUserId(req: Request): string {
+  const source = (req.user ??
+    (req as unknown as { auth?: Record<string, unknown> }).auth ??
+    {}) as Record<string, unknown>;
+
   const id = source.userId ?? source.id ?? source.user_id ?? source.sub;
 
   if (!id) {
@@ -38,8 +37,12 @@ function getUserId(req) {
   return String(id);
 }
 
-function parseContact(value) {
-  const contact = value && typeof value === 'object' ? value : {};
+function parseContact(value: unknown) {
+  const contact = (value && typeof value === 'object' ? value : {}) as {
+    name?: unknown;
+    phone?: unknown;
+    comment?: unknown;
+  };
 
   const name =
     typeof contact.name === 'string'
@@ -81,12 +84,12 @@ function parseContact(value) {
   return { name, phone, comment };
 }
 
-function mapRequest(row) {
+function mapRequest(row: TripRequest | undefined) {
   if (!row) {
     return row;
   }
 
-  let snapshot = null;
+  let snapshot: unknown = null;
 
   try {
     snapshot = JSON.parse(row.snapshot);
@@ -112,8 +115,8 @@ router.post('/', authCheck, (req, res) => {
     countryId: String(req.body.countryId),
     tier: current.tier,
     travelers: Number(req.body.travelers),
-    startDate: meta.startDate,
-    endDate: meta.endDate,
+    startDate: meta.startDate as string,
+    endDate: meta.endDate as string,
     total: current.totals.total,
     perPerson: current.totals.perPerson,
     snapshot: JSON.stringify({
@@ -127,17 +130,17 @@ router.post('/', authCheck, (req, res) => {
     comment: contact.comment
   });
 
-  return res.status(201).json({ data: mapRequest(request) });
+  res.status(201).json({ data: mapRequest(request) });
 });
 
 router.get('/my', authCheck, (req, res) => {
   const rows = getTripRequestsByUser(getUserId(req));
 
-  return res.json({ data: rows.map(mapRequest) });
+  res.json({ data: rows.map((row) => mapRequest(row)) });
 });
 
 router.patch('/my/:requestId/cancel', authCheck, (req, res) => {
-  const request = getTripRequestById(req.params.requestId);
+  const request = getTripRequestById(req.params.requestId as string);
 
   if (!request || request.userId !== getUserId(req)) {
     throw new NotFoundError('Заявка не найдена.');
@@ -149,11 +152,11 @@ router.patch('/my/:requestId/cancel', authCheck, (req, res) => {
 
   const updated = setTripRequestStatus(request.requestId, 'cancelled');
 
-  return res.json({ data: mapRequest(updated) });
+  res.json({ data: mapRequest(updated) });
 });
 
 router.get('/admin', authCheck, requireAdmin, (_req, res) => {
-  return res.json({ data: getAllTripRequests().map(mapRequest) });
+  res.json({ data: getAllTripRequests().map((row) => mapRequest(row)) });
 });
 
 router.patch(
@@ -161,7 +164,7 @@ router.patch(
   authCheck,
   requireAdmin,
   (req, res) => {
-    const request = getTripRequestById(req.params.requestId);
+    const request = getTripRequestById(req.params.requestId as string);
 
     if (!request) {
       throw new NotFoundError('Заявка не найдена.');
@@ -179,7 +182,7 @@ router.patch(
 
     const updated = setTripRequestStatus(request.requestId, status);
 
-    return res.json({ data: mapRequest(updated) });
+    res.json({ data: mapRequest(updated) });
   }
 );
 
@@ -188,7 +191,7 @@ router.delete(
   authCheck,
   requireAdmin,
   (req, res) => {
-    const request = getTripRequestById(req.params.requestId);
+    const request = getTripRequestById(req.params.requestId as string);
 
     if (!request) {
       throw new NotFoundError('Заявка не найдена.');
@@ -196,7 +199,7 @@ router.delete(
 
     deleteTripRequest(request.requestId);
 
-    return res.json({
+    res.json({
       data: { requestId: request.requestId, deleted: true }
     });
   }

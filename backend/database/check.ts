@@ -20,15 +20,18 @@ try {
 
   console.log('Модели авторизации загружены без ошибок.');
 
-  console.log('Пользователей:', db.prepare(`
-    SELECT COUNT(*) AS total FROM users
-  `).get().total);
+  const users = db
+    .prepare('SELECT COUNT(*) AS total FROM users')
+    .get() as { total: number };
 
-  console.log('Городов:', db.prepare(`
-    SELECT COUNT(*) AS total FROM cities
-  `).get().total);
+  const cities = db
+    .prepare('SELECT COUNT(*) AS total FROM cities')
+    .get() as { total: number };
+
+  console.log('Пользователей:', users.total);
+  console.log('Городов:', cities.total);
 } catch (error) {
-  console.error('Ошибка проверки:', error.message);
+  console.error('Ошибка проверки:', (error as Error).message);
   process.exitCode = 1;
 } finally {
   db.close();

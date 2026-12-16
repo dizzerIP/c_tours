@@ -1,13 +1,8 @@
 import { Router } from 'express';
 
+import { BadRequestError, NotFoundError } from '../errors.js';
 import authCheck from '../middleware/authCheck.js';
 import requireAdmin from '../middleware/requireAdmin.js';
-
-import {
-  BadRequestError,
-  NotFoundError
-} from '../errors.js';
-
 import {
   getCountries,
   getAdminCountries,
@@ -20,7 +15,7 @@ const router = Router();
 
 const NAME_MAX_LENGTH = 100;
 
-function parseName(value) {
+function parseName(value: unknown): string {
   const nameRu =
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
 
@@ -38,11 +33,11 @@ function parseName(value) {
 }
 
 router.get('/', (_req, res) => {
-  return res.json({ data: getCountries() });
+  res.json({ data: getCountries() });
 });
 
 router.get('/admin', authCheck, requireAdmin, (_req, res) => {
-  return res.json({ data: getAdminCountries() });
+  res.json({ data: getAdminCountries() });
 });
 
 router.post('/admin', authCheck, requireAdmin, (req, res) => {
@@ -50,7 +45,7 @@ router.post('/admin', authCheck, requireAdmin, (req, res) => {
     nameRu: parseName(req.body?.nameRu)
   });
 
-  return res.status(201).json({ data: country });
+  res.status(201).json({ data: country });
 });
 
 router.patch(
@@ -58,7 +53,7 @@ router.patch(
   authCheck,
   requireAdmin,
   (req, res) => {
-    const country = getCountryById(req.params.countryId);
+    const country = getCountryById(req.params.countryId as string);
 
     if (!country) {
       throw new NotFoundError('Страна не найдена.');
@@ -70,7 +65,7 @@ router.patch(
       isActive: req.body?.isActive === false ? 0 : 1
     });
 
-    return res.json({ data: updated });
+    res.json({ data: updated });
   }
 );
 
