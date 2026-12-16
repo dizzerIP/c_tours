@@ -8,6 +8,7 @@ import {
 } from '../api/travel';
 
 import CoverImage from '../components/CoverImage';
+import Select from '../components/Select';
 import DealCard from '../components/DealCard';
 import EventCard from '../components/EventCard';
 
@@ -122,44 +123,30 @@ export default function HomePage() {
           <div className="ct-field">
             <label htmlFor="home-country">Куда поедем</label>
 
-            <select
+            <Select
               id="home-country"
-              className="ct-select"
               value={searchCountry}
-              onChange={(event) => setSearchCountry(event.target.value)}
-            >
-              <option value="">Выберите страну</option>
-
-              {destinations.map((country) => (
-                <option
-                  key={country.countryId}
-                  value={country.countryId}
-                >
-                  {country.nameRu}
-                </option>
-              ))}
-            </select>
+              placeholder="Выберите страну"
+              options={destinations.map((country) => ({
+                value: country.countryId,
+                label: country.nameRu
+              }))}
+              onChange={setSearchCountry}
+            />
           </div>
 
           <div className="ct-field">
             <label htmlFor="home-travelers">Путешественников</label>
 
-            <select
+            <Select
               id="home-travelers"
-              className="ct-select"
               value={searchTravelers}
-              onChange={(event) =>
-                setSearchTravelers(Number(event.target.value))
-              }
-            >
-              {Array.from({ length: 10 }, (_, index) => index + 1).map(
-                (count) => (
-                  <option key={count} value={count}>
-                    {count}
-                  </option>
-                )
-              )}
-            </select>
+              options={Array.from({ length: 10 }, (_, index) => ({
+                value: index + 1,
+                label: String(index + 1)
+              }))}
+              onChange={(count) => setSearchTravelers(Number(count))}
+            />
           </div>
 
           <button className="ct-btn" type="submit">

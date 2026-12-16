@@ -1,0 +1,274 @@
+/* ---------- Админка: формы и таблицы ---------- */
+
+.ct-admin .ct-admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.ct-admin .ct-panel {
+  padding: 24px;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+}
+
+.ct-admin .ct-panel h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+/* Форма в несколько колонок, чтобы не растягиваться вниз */
+.ct-admin form.ct-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+}
+
+.ct-admin form.ct-panel > h2,
+.ct-admin form.ct-panel > .ct-form-actions,
+.ct-admin form.ct-panel > .ct-check,
+.ct-admin form.ct-panel > .ct-field:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.ct-admin .ct-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ct-admin textarea.ct-input {
+  min-height: 110px;
+  resize: vertical;
+}
+
+/* Таблицы без горизонтальной прокрутки */
+.ct-admin .ct-table-wrap {
+  overflow: visible;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: 0 1px 2px rgba(19, 38, 44, 0.04);
+}
+
+.ct-admin .ct-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.92rem;
+}
+
+.ct-admin .ct-table th {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ct-line);
+  background: #faf7f1;
+  color: var(--ct-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ct-admin .ct-table th:first-child {
+  border-top-left-radius: calc(var(--ct-radius) - 1px);
+}
+
+.ct-admin .ct-table th:last-child {
+  border-top-right-radius: calc(var(--ct-radius) - 1px);
+}
+
+.ct-admin .ct-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ct-line);
+  color: var(--ct-text);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.ct-admin .ct-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ct-admin .ct-table td:last-child {
+  width: 1%;
+}
+
+.ct-admin .ct-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ct-admin .ct-btn-small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  box-shadow: none;
+}
+
+/* Статусы */
+.ct-admin .ct-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1eee6;
+  color: var(--ct-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ct-admin .ct-status-new {
+  background: #f6efe0;
+  color: #7a5c24;
+}
+
+.ct-admin .ct-status-confirmed {
+  background: #e5f3ea;
+  color: #166534;
+}
+
+.ct-admin .ct-status-rejected {
+  background: #fdf1f0;
+  color: var(--ct-danger);
+}
+
+.ct-admin .ct-status-cancelled {
+  background: #eceae4;
+  color: var(--ct-muted);
+}
+
+/* Списки внутри строк таблицы */
+.ct-dd-inline {
+  min-width: 180px;
+}
+
+.ct-dd-inline .ct-dd-trigger {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+.ct-dd-inline .ct-dd-list {
+  right: auto;
+  min-width: 200px;
+}
+
+/* Узкие экраны: строка таблицы становится карточкой */
+@media (max-width: 1000px) {
+  .ct-admin .ct-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ct-admin .ct-table,
+  .ct-admin .ct-table tbody,
+  .ct-admin .ct-table tr,
+  .ct-admin .ct-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .ct-admin .ct-table tr {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ct-line);
+  }
+
+  .ct-admin .ct-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ct-admin .ct-table td,
+  .ct-admin .ct-table td:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .ct-admin .ct-table td::before {
+    flex: none;
+    color: var(--ct-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .ct-admin .ct-table td:not([data-label])::before {
+    display: none;
+  }
+
+  .ct-admin .ct-table td:not([data-label]) {
+    justify-content: flex-start;
+  }
+
+  .ct-dd-inline {
+    min-width: 0;
+  }
+}
+
+/* ---------- Сортировка ---------- */
+
+.ct-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.ct-sort:hover,
+.ct-sort-active {
+  color: var(--ct-primary);
+}
+
+.ct-sort-arrow {
+  font-size: 0.8em;
+  opacity: 0.5;
+}
+
+.ct-sort-active .ct-sort-arrow {
+  opacity: 1;
+}
+
+.ct-sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ct-sortbar .ct-field {
+  flex: 0 1 280px;
+  min-width: 200px;
+}
+
+.ct-sortbar-table {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .ct-sortbar-table {
+    display: flex;
+  }
+}

@@ -13,6 +13,8 @@ import './styles/auth.css';
 import './styles/menu.css';
 import './styles/details.css';
 import './styles/package.css';
+import './styles/controls.css';
+import './styles/admin.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
